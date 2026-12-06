@@ -248,14 +248,15 @@ export const localApi = {
   async saveProfile(args: LocalProfile) {
     const s = loadState();
     const isNew = s.profile == null;
-    s.profile = { ...args };
+    const profile: LocalProfile = { ...args };
+    s.profile = profile;
     if (isNew) {
       // The starting weight becomes the first weight-log entry, mirroring
       // the server, so the progress chart has a real baseline from day one.
       s.weightLogs.push({ date: localTodayKey(), weightKg: args.weightKg });
     }
     saveState(s);
-    return { profile: profileOut(s.profile) };
+    return { profile: profileOut(profile) };
   },
 
   async getDashboard(args: { date: string; weekday: number }) {
