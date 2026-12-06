@@ -1,0 +1,24 @@
+# Dependencies & build caches
+node_modules/
+.bun-cache/
+
+# Build output (Cloudflare Pages builds this itself from source)
+client/dist/
+client/dist-cvm/
+.space-build/
+.space-build-cvm/
+client/.tsbuildinfo.client
+
+# Local app data — never commit the user's gym data or local DB files
+app.db
+app.db-shm
+app.db-wal
+
+# Audit captures
+audits/
+
+# Secrets — never commit keys. The only key allowed in code is the
+# Supabase *publishable* key in client/src/supabase.ts.
+.env
+.env.*
+!.env.example
