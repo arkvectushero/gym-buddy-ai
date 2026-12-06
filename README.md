@@ -28,7 +28,7 @@ with a coach note, and a coach chat.
   lockfile regenerated), `bun run build` builds **only** the static
   client into `client/dist` (a standalone `Bun.build` that needs no
   Muse SDK — SDK imports are aliased to on-device shims in
-  `client/src/standalone/`, so public-site data lives in the visitor's
+  `client/standalone/`, so public-site data lives in the visitor's
   browser and the coach uses its instant rule-based answers there),
   and no binary image is needed (the onboarding hero is inline SVG;
   `icon.jpg` is only the Muse app icon, not part of the website

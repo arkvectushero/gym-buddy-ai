@@ -32,7 +32,7 @@ binary hero image that is not on GitHub. All four blockers are fixed:
   Muse the same `build.mjs` delegates to the SDK build instead
   (`bun run build:space` runs the full Muse server + client build).
 - Every Muse SDK import in the client is aliased by the standalone
-  build to on-device shims in `client/src/standalone/`: the action
+  build to on-device shims in `client/standalone/`: the action
   client becomes a localStorage-backed implementation with the same
   action names, response shapes, plan/meal templates, and coaching
   maths as the server. On the public static site, data stays in the

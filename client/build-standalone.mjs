@@ -2,11 +2,14 @@
 //
 // This is the build `bun run build` runs outside Muse: plain Bun.build +
 // the Tailwind plugin from npm. It needs NO Muse SDK and NO /opt/hatch
-// path — every `@hatch/space-sdk` import in the client source is aliased
-// to the on-device shims in client/src/standalone/ (localStorage-backed
-// actions, a plain QueryClient, a runtime actionFields stand-in for the
-// SDK's build-time macro). Output is the same shape the Muse build
-// produces: client/dist with hashed assets under client/dist/assets/.
+// path — every `@hatch/space-sdk` import in the shared client source is
+// aliased to the on-device shims in client/standalone/ (localStorage-
+// backed actions, a runtime actionFields stand-in for the SDK's
+// build-time macro), and the entry is client/standalone/index.html +
+// main.tsx (which creates its own QueryClient). The App component is the
+// exact same client/src/App.tsx the Muse build renders. Output is the
+// same shape the Muse build produces: client/dist with hashed assets
+// under client/dist/assets/.
 //
 // Set STANDALONE_OUTDIR to build somewhere else (used by clean-room tests
 // that verify this build without touching the Muse build output).
@@ -19,13 +22,14 @@ import tailwindPlugin from "bun-plugin-tailwind";
 const clientDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(clientDir, "..");
 const OUTDIR = process.env.STANDALONE_OUTDIR ?? join(rootDir, "client", "dist");
-const SDK_CLIENT_SHIM = join(clientDir, "src", "standalone", "space-sdk-client.tsx");
+const SDK_CLIENT_SHIM = join(clientDir, "standalone", "space-sdk-client.tsx");
 
 // Two source rewrites make the Muse client source bundle standalone:
 //  1. `@hatch/space-sdk/client` → the local shim module (on-device API).
 //  2. In App.tsx, the SDK's build-time `actionFields` macro import → the
-//     runtime stand-in in standalone/fields.ts (the macro form cannot run
-//     without the SDK; the stand-in preserves behaviour — see that file).
+//     runtime stand-in in client/standalone/fields.ts (the macro form
+//     cannot run without the SDK; the stand-in preserves behaviour —
+//     see that file).
 const standaloneShims = {
   name: "gym-ai-standalone-shims",
   setup(build) {
@@ -36,7 +40,7 @@ const standaloneShims = {
       const source = await Bun.file(args.path).text();
       const contents = source.replace(
         'import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };',
-        'import { actionFields } from "./standalone/fields";',
+        'import { actionFields } from "../standalone/fields";',
       );
       if (contents === source) {
         throw new Error(
@@ -55,7 +59,7 @@ const declared = await readFile(join(rootDir, "space.json"), "utf8")
 await rm(OUTDIR, { force: true, recursive: true });
 
 const result = await Bun.build({
-  entrypoints: [join(clientDir, "index.html")],
+  entrypoints: [join(clientDir, "standalone", "index.html")],
   outdir: OUTDIR,
   minify: true,
   define: {
