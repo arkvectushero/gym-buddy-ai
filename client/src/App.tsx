@@ -75,7 +75,10 @@ import {
   type AuthUser,
   type SupabaseConnectionStatus,
 } from "./supabase";
-import heroImg from "./assets/hero.webp";
+// The onboarding hero is an inline SVG component (HeroArt below), not an
+// image file: the public repo is synced with a text-only push, so the
+// client source must not import any binary asset. Same reasoning removed
+// the old hero.webp import — the build now works from GitHub as-is.
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -572,6 +575,76 @@ function SignInSection() {
 }
 
 // ---------------------------------------------------------------------------
+// Onboarding hero — inline SVG illustration (volt on charcoal, matching the
+// theme). Two training partners: one under a barbell squat, one in a
+// push-up plank. Pure markup, so it ships in the text-only GitHub sync and
+// the standalone public build needs no image files at all.
+// ---------------------------------------------------------------------------
+
+function HeroArt() {
+  return (
+    <svg
+      viewBox="0 0 800 500"
+      role="img"
+      aria-label="Illustration of two training partners, one doing push-ups and one barbell squats"
+      className="mt-4 w-full rounded-2xl"
+    >
+      <rect width="800" height="500" fill="#23261f" />
+      <circle cx="636" cy="118" r="86" fill="none" stroke="#b8e62e" strokeWidth="22" />
+      <circle cx="636" cy="118" r="34" fill="none" stroke="#9aa38f" strokeWidth="10" />
+      <text
+        x="42"
+        y="86"
+        fill="#f2f3ec"
+        fontFamily="'Barlow Condensed', 'Arial Narrow', sans-serif"
+        fontSize="56"
+        fontWeight="700"
+        letterSpacing="2"
+      >
+        TRAIN. TRACK.
+      </text>
+      <text
+        x="42"
+        y="146"
+        fill="#b8e62e"
+        fontFamily="'Barlow Condensed', 'Arial Narrow', sans-serif"
+        fontSize="56"
+        fontWeight="700"
+        letterSpacing="2"
+      >
+        TRANSFORM.
+      </text>
+      {/* Barbell squat figure (left) */}
+      <g strokeLinecap="round" strokeLinejoin="round">
+        <line x1="96" y1="212" x2="330" y2="212" stroke="#f2f3ec" strokeWidth="13" />
+        <rect x="104" y="164" width="26" height="96" rx="8" fill="#b8e62e" />
+        <rect x="140" y="182" width="18" height="60" rx="7" fill="#9aa38f" />
+        <rect x="268" y="182" width="18" height="60" rx="7" fill="#9aa38f" />
+        <rect x="296" y="164" width="26" height="96" rx="8" fill="#b8e62e" />
+        <circle cx="213" cy="238" r="21" fill="#f2f3ec" />
+        <path d="M213 259 L213 316" stroke="#f2f3ec" strokeWidth="17" fill="none" />
+        <path d="M213 272 L168 226 M213 272 L258 226" stroke="#f2f3ec" strokeWidth="14" fill="none" />
+        <path d="M213 316 L172 356 L150 408 M213 316 L254 356 L276 408" stroke="#b8e62e" strokeWidth="17" fill="none" />
+        <line x1="128" y1="412" x2="298" y2="412" stroke="#9aa38f" strokeWidth="8" />
+      </g>
+      {/* Push-up figure (right) */}
+      <g strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="472" cy="330" r="20" fill="#f2f3ec" />
+        <path d="M490 344 L636 388" stroke="#f2f3ec" strokeWidth="17" fill="none" />
+        <path d="M520 356 L512 424 M636 388 L668 442" stroke="#b8e62e" strokeWidth="15" fill="none" />
+        <path d="M636 388 L716 372" stroke="#f2f3ec" strokeWidth="17" fill="none" />
+        <line x1="452" y1="446" x2="740" y2="446" stroke="#9aa38f" strokeWidth="8" />
+      </g>
+      {/* Kettlebell accent (bottom left) */}
+      <g>
+        <path d="M96 448 a26 26 0 1 1 52 0 z" fill="#b8e62e" />
+        <path d="M104 424 a18 14 0 1 1 36 0" fill="none" stroke="#b8e62e" strokeWidth="9" />
+      </g>
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Onboarding / profile form
 // ---------------------------------------------------------------------------
 
@@ -661,11 +734,7 @@ function ProfileForm({
     <form onSubmit={submit} className="mx-auto w-full max-w-xl px-4 pb-10">
       {!initial && (
         <>
-          <img
-            src={heroImg}
-            alt="Illustration of two training partners, one doing push-ups and one barbell squats"
-            className="mt-4 w-full rounded-2xl"
-          />
+          <HeroArt />
           <h1 className="font-display mt-5 text-4xl font-bold uppercase leading-none">
             Your AI gym buddy
           </h1>
@@ -2214,7 +2283,7 @@ function SiteTab({ profile }: { profile: Profile }) {
       icon: Server,
       title: "Hosting / server",
       kind: "todo",
-      note: "Today the page runs inside Muse. Chosen free host: Cloudflare Pages — the deployment package (wrangler.toml + exact build settings in DEPLOYMENT.md) is ready, and the GitHub repo now exists. A code push was attempted on 6 Dec 2026 and was blocked: GitHub refused it (403 — the Muse GitHub App doesn't have write access to this repo), so the code is still not on GitHub, Cloudflare is not connected, nothing is deployed, and there is no public link yet. Netlify is the backup option.",
+      note: "Today the page runs inside Muse. Chosen free host: Cloudflare Pages — the deployment package (wrangler.toml + exact build settings in DEPLOYMENT.md) is ready, and the website code is pushed to the GitHub repo (commit a9b7dba, 6 Dec 2026, plus the standalone-build fix on main, 7 Dec 2026): `bun run build` there builds only the static client into client/dist, with no Muse-only SDK dependency — verified with a clean install + build outside Muse. On the public static site your data stays on your own device (browser storage) and the coach uses its instant rule-based answers; the full AI coach runs here in Muse. Cloudflare is not connected yet, nothing is deployed, and there is no public link yet. Netlify is the backup option.",
     },
     {
       icon: Sparkles,
@@ -2226,7 +2295,7 @@ function SiteTab({ profile }: { profile: Profile }) {
       icon: Settings,
       title: "Backend code",
       kind: "live",
-      note: "Server actions power the profile, plans, logs, chat, and photo check-ins inside this page. A public deployment moves the same logic behind Cloudflare Pages Functions / Supabase.",
+      note: "Server actions power the profile, plans, logs, chat, and photo check-ins inside this page. The public static build runs the same plans, meals, and tracking on-device in the visitor's own browser (no server); moving that data behind Supabase is the follow-up step.",
     },
     {
       icon: Database,
@@ -2284,7 +2353,7 @@ function SiteTab({ profile }: { profile: Profile }) {
       icon: Rocket,
       title: "Deployment from GitHub",
       kind: "part",
-      note: "GitHub repo created ✓ — github.com/arkvectushero/gym-buddy-ai (public, README only so far). Code push ATTEMPTED on 6 Dec 2026 and BLOCKED: the push of 26 source files was refused by GitHub with “403 Resource not accessible by integration” — the Muse GitHub App installation does not have write (Contents) permission on this repo, so no code reached GitHub and no commit was created. Fix: in GitHub → Settings → Applications → Muse GitHub App, give the app write access to this repo (or push manually with git using the commands in DEPLOYMENT.md). Two binary images (the hero image and the app icon) also can't travel through this push tool, which only accepts text files. Cloudflare Pages deployment and the public link are still pending — no public link exists yet. The deployment package is ready: wrangler.toml (project “gym-ai”, output client/dist), README.md, .gitignore, and DEPLOYMENT.md with the exact push + Cloudflare steps.",
+      note: "GitHub repo created ✓ and code PUSHED ✓ — github.com/arkvectushero/gym-buddy-ai (public). The first push (26 source files, commit a9b7dba7d8f2dd26321892aad0a2572b6ace3528, 6 Dec 2026) was verified by reading the repo back. The standalone-build fix is now pushed on top (7 Dec 2026): the Cloudflare blockers are gone — package.json no longer depends on a Muse-only file path, `bun run build` builds only the static client (client/dist) through a standalone build that needs no Muse SDK, and the onboarding hero is inline SVG, so no binary image is missing from GitHub (icon.jpg is only this page's Muse icon — it is not part of the website build, and hero.webp is no longer imported). The fix was verified outside Muse: a clean `bun install` + `bun run build` from just the repo files succeeded, and the on-device data layer was exercised end-to-end. Cloudflare Pages deployment and the public link are still pending — no public link exists yet.",
     },
   ];
 
@@ -2405,7 +2474,7 @@ function SiteTab({ profile }: { profile: Profile }) {
             <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
               <dt className="text-xs text-[var(--dim)]">GitHub repo</dt>
               <dd className="mt-1 text-sm font-medium">
-                Created · push blocked — GitHub App needs write access
+                Created · code pushed ✓ (standalone build fixed)
               </dd>
             </div>
             <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
@@ -2465,13 +2534,13 @@ function SiteTab({ profile }: { profile: Profile }) {
           its current free plan is credit-based (roughly 15 GB bandwidth or
           ~20 production deploys a month). Vercel's Hobby plan is
           non-commercial only, so it doesn't fit a website meant to earn.
-          The GitHub repo exists. A code push was attempted on 6 Dec 2026 and was blocked by GitHub App
-          permissions (403 — no write access), so the code is still not on GitHub and the Cloudflare deployment
-          has not happened — no public link exists. These are the remaining steps, in order:
+          The GitHub repo exists and the website code is pushed ✓ — including the standalone-build fix,
+          verified with a clean install and build outside Muse.
+          The Cloudflare deployment has not happened yet — no public link exists. These are the remaining steps, in order:
         </p>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
           <li>
-            GitHub repo: <strong className="text-[var(--text)]">created ✓</strong> —{" "}
+            GitHub repo: <strong className="text-[var(--text)]">created ✓ · code pushed ✓</strong> —{" "}
             <a
               href="https://github.com/arkvectushero/gym-buddy-ai"
               target="_blank"
@@ -2480,14 +2549,13 @@ function SiteTab({ profile }: { profile: Profile }) {
             >
               github.com/arkvectushero/gym-buddy-ai
             </a>{" "}
-            (public, README only so far). <strong className="text-[var(--text)]">Push attempted 6 Dec 2026 — blocked:</strong>{" "}
-            GitHub refused the push with “403 Resource not accessible by integration” because the Muse GitHub
-            App doesn't have write access to this repo. <strong className="text-[var(--text)]">Next: grant the app
-            write (Contents) access</strong> in GitHub → Settings → Applications → Muse GitHub App, then re-run
-            the push — or push manually with git to the <strong className="text-[var(--text)]">main</strong> branch
-            using the exact commands in DEPLOYMENT.md. The code already carries its
-            deployment package: <span className="whitespace-nowrap">wrangler.toml</span>, README.md, .gitignore,
-            and DEPLOYMENT.md.
+            (public). Commit <strong className="text-[var(--text)]">a9b7dba</strong> on the{" "}
+            <strong className="text-[var(--text)]">main</strong> branch held the first 26 source files, including
+            the deployment package: <span className="whitespace-nowrap">wrangler.toml</span>, README.md,
+            .gitignore, and DEPLOYMENT.md — and the standalone-build fix is pushed on top, so the repo now
+            builds cleanly on Cloudflare: <strong className="text-[var(--text)]">bun run build</strong> produces
+            only the static client in client/dist, no Muse-only dependency is required, and no binary image
+            is needed (the hero is inline SVG; icon.jpg is only this page's Muse icon).
           </li>
           <li>
             Cloudflare Pages → Create project → connect that GitHub repo, with these exact settings — project

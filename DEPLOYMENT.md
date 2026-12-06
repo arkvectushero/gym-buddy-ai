@@ -1,25 +1,56 @@
 # gym.ai — Deployment checklist (free stack)
 
-Status today (2026-12-06): **GitHub repo created, code NOT pushed,
-NOT deployed.** A push of the website code (26 text source files) was
-attempted on 2026-12-06 through the Muse GitHub connector and was
-**blocked by GitHub**: `failed to create tree: POST
-https://api.github.com/repos/arkvectushero/gym-buddy-ai/git/trees: 403
-Resource not accessible by integration` — the Muse GitHub App
-installation does not have write (Contents) permission on this repo.
-No commit was created; the repo still holds only its initial README
-commit (`8eef28c2d792f61d1b9db2632f06c7f4db7b14e5`). Fix: in GitHub →
-Settings → Applications → Muse GitHub App, grant write access to this
-repository, then re-run the push — or push manually with git using the
-commands below. The connector's snapshot push also accepts text files
-only, so the binary images `client/src/assets/hero.webp` and `icon.jpg`
-must go in via a normal git push. The public repo exists at
-https://github.com/arkvectushero/gym-buddy-ai — README only so far, no
-website code in it yet. gym.ai currently runs inside its Muse page.
-There is **no public link** — do not claim one until the code is pushed,
-a Cloudflare Pages deployment is created, and its `*.pages.dev` address
-is verified live. This file, `wrangler.toml`, `README.md`, and
-`.gitignore` are the deployment package that ships to GitHub with the code.
+Status today (2026-12-07): **GitHub repo created, code PUSHED,
+standalone build FIXED and verified, NOT deployed.** The website code
+is on GitHub at https://github.com/arkvectushero/gym-buddy-ai (`main`):
+first push commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528` (26 text
+source files, 2026-12-06, verified by read-back) plus the
+standalone-build fix pushed on top (2026-12-07, verified by read-back —
+see the repo's commit list for its exact SHA). gym.ai currently runs
+inside its Muse page. There is **no public link** — do not claim one
+until a Cloudflare Pages deployment is created and its `*.pages.dev`
+address is verified live. This file, `wrangler.toml`, `README.md`, and
+`.gitignore` are the deployment package that ships to GitHub with the
+code.
+
+## The standalone build (fixed 2026-12-07)
+
+The first push could not have built on Cloudflare: `package.json`
+depended on the Muse SDK through a local file path
+(`file:/opt/hatch/…`), the build script also built the server, the
+client bundler imported the SDK, and the onboarding screen imported a
+binary hero image that is not on GitHub. All four blockers are fixed:
+
+- `package.json` now carries **only npm dependencies** — no
+  `file:/opt/hatch` path anywhere, and `bun.lock` was regenerated to
+  match. A clean `bun install` from just the repo files succeeds.
+- `bun run build` now builds **only the client**: `client/build.mjs`
+  delegates to `client/build-standalone.mjs` outside Muse (plain
+  `Bun.build` + the Tailwind plugin from npm), outputting the static
+  site to `client/dist`. The Muse build path is unchanged — inside
+  Muse the same `build.mjs` delegates to the SDK build instead
+  (`bun run build:space` runs the full Muse server + client build).
+- Every Muse SDK import in the client is aliased by the standalone
+  build to on-device shims in `client/src/standalone/`: the action
+  client becomes a localStorage-backed implementation with the same
+  action names, response shapes, plan/meal templates, and coaching
+  maths as the server. On the public static site, data stays in the
+  visitor's own browser, and the coach answers with the server's
+  instant rule-based answers (the full AI coach runs in Muse; photo
+  notes say plainly that AI notes aren't connected on the static
+  site). Nothing about this is hidden in the app's Website tab.
+- **No binary assets are needed**: the onboarding hero is an inline
+  SVG component in `App.tsx` (the old `hero.webp` import is gone), and
+  `icon.jpg` is only the Muse app icon — it is not part of the
+  website build and does not need to be on GitHub.
+
+Verified outside Muse (2026-12-07): copied exactly the repo files to
+a clean folder with no `node_modules`, ran `bun install` (succeeded —
+68 packages, all from npm), ran `bun run build` (succeeded —
+`client/dist/index.html` + hashed JS/CSS assets, no `/opt/hatch`
+strings in the output), and exercised the on-device data layer
+end-to-end (profile maths, dashboard, water/workout logs, streak,
+coach quick + fallback answers, progress counts all correct).
 
 ## Chosen stack (all free tiers)
 
@@ -29,27 +60,32 @@ is verified live. This file, `wrangler.toml`, `README.md`, and
 | Hosting (backup) | Netlify | Current free plan is credit-based — roughly 15 GB bandwidth or ~20 production deploys/month. Fine as a fallback, tighter than Cloudflare. |
 | Not used | Vercel Hobby | Hobby plan is non-commercial only — does not fit a website meant to earn. |
 | Auth + DB + Storage | Supabase free | Email login on, Google after OAuth setup, Postgres, private photo Storage, Row Level Security. Free: 50,000 monthly active users, 500 MB database, 1 GB storage; projects pause after ~1 week idle and wake on visit. |
-| AI | Muse built-in inference today; free-tier router later | Production keys go in server-side environment variables only. Free tiers rate-limit — never promise "unlimited". |
+| AI | Muse built-in inference today (in the Muse-hosted app); rule-based coach on the static site; free-tier router later | Production keys go in server-side environment variables only. Free tiers rate-limit — never promise "unlimited". |
 | Domain | Cloudflare Registrar (or any registrar) | Not bought yet. A free `*.pages.dev` address works until a custom domain is attached. |
 
 ## Cloudflare Pages settings (use exactly these)
 
-Create the project only AFTER the code push below is verified:
+The code is already pushed, so the project can be created now:
 
-1. Cloudflare dashboard → Workers & Pages → Create application → Pages
-   → Connect to Git → sign in to GitHub if asked → select the repo
-   `arkvectushero/gym-buddy-ai`.
+1. Cloudflare dashboard → Workers & Pages → Create application →
+   **From Git repository** → sign in to GitHub if asked → select the
+   repo `arkvectushero/gym-buddy-ai`.
+   (In the current dashboard, "Create application" opens a menu —
+   choose **From Git repository**, not a Worker template. If a "Set up
+   your application" screen shows a Deploy command like
+   `npx wrangler deploy`, you are in the Worker flow — go Back and
+   pick the Git-repository / Pages flow instead.)
 2. Set up builds and deployments — use exactly:
    - Project name: `gym-ai`
    - Production branch: `main`
-   - Framework preset: None
+   - Framework preset: **None**
    - Build command: `bun run build`
    - Build output directory: `client/dist`
    - Root directory: `/` (leave blank / default)
 3. Environment variables: none required for the static frontend today.
    The Supabase publishable key is already in `client/src/supabase.ts`
-   (frontend-safe). Future AI/router keys go here as server-side variables
-   only — never in code, never in the repo.
+   (frontend-safe). Future AI/router keys go here as server-side
+   variables only — never in code, never in the repo.
 4. Save and Deploy. Wait for the first build to finish, then open the
    generated address — it will look like `https://gym-ai.pages.dev` —
    and verify the site actually loads. Only a verified load makes the
@@ -58,45 +94,15 @@ Create the project only AFTER the code push below is verified:
    `https://gym-ai.pages.dev` (the exact address Cloudflare shows) to
    Redirect URLs, or Google sign-in will bounce after deployment.
 
-Code push — exact commands (repo already exists; run from a computer
-with git + this code). The repo was created with a README, so clone it
-first and copy the website code in — do NOT `git init` over it blindly:
-
-```sh
-# 1. Clone the existing repo
-git clone https://github.com/arkvectushero/gym-buddy-ai.git
-cd gym-buddy-ai
-
-# 2. Copy the gym.ai website code into this folder (everything except
-#    node_modules/, .git/, client/dist/, audits/, and app.db — the
-#    repo's .gitignore already excludes those, but don't copy them in
-#    the first place). Keep the repo's existing README history in mind:
-#    the code's README.md replaces it on push, which is expected.
-
-# 3. Commit and push to main
-git add .
-git status   # check: no .env files, no app.db, no node_modules listed
-git commit -m "gym.ai — full website code (deployment-ready)"
-git branch -M main
-git push -u origin main
-```
-
-If instead the code folder already has its own git history, add the
-repo as its remote and push (resolve the README conflict by keeping
-the code's README.md):
-
-```sh
-git remote add origin https://github.com/arkvectushero/gym-buddy-ai.git
-git fetch origin
-git branch -M main
-git add .
-git commit -m "gym.ai — full website code (deployment-ready)"
-git push -u origin main
-```
-
-Verify the push: open https://github.com/arkvectushero/gym-buddy-ai and
-confirm `client/`, `server/`, `wrangler.toml`, and `DEPLOYMENT.md` are
-visible on the `main` branch. Only then is "code pushed" true.
+Code updates after this: edit the code, then sync it to GitHub the
+same way it was pushed (the Muse GitHub connector's snapshot push,
+which carries text files — the codebase is kept text-only for exactly
+this reason). Every push to `main` then auto-deploys on Cloudflare.
+If you ever push by hand from a computer instead, clone
+https://github.com/arkvectushero/gym-buddy-ai.git, copy the code in
+(everything except `node_modules/`, `.git/`, `client/dist/`, `audits/`,
+and `app.db` — `.gitignore` already excludes those), then
+`git add . && git commit -m "…" && git push`.
 
 `.gitignore` already excludes `node_modules/`, build output, the local
 `app.db`, audit captures, and `.env*` files.
@@ -115,20 +121,25 @@ visible on the `main` branch. Only then is "code pushed" true.
   with its 4 access policies (added by the schema run).
 - **Not done yet**: the **Google provider is OFF** (needs a Google Cloud
   OAuth client ID + secret). Redirect URLs have not been added. The app's
-  day-to-day data has not been migrated to Supabase yet — it still lives
-  in the Muse page's own database/blobs. The app shows this same
+  day-to-day data has not been migrated to Supabase yet — in Muse it
+  lives in the Muse page's own database/blobs; on the public static
+  site it lives in the visitor's browser. The app shows this same
   live-tested status on its setup screen and Website tab.
 
 ## Steps, in order
 
 1. ✅ Done — GitHub repo created: https://github.com/arkvectushero/gym-buddy-ai
-   (public, README only). ⛔ Push attempted 2026-12-06 — BLOCKED by GitHub
-   App permissions (403, see header). ⏳ Pending — grant the Muse GitHub
-   App write access (or push manually with git, exact commands above),
-   push the website code to `main`, and verify the files on GitHub.
-2. ⏳ Pending — Cloudflare Pages → Create project → connect the GitHub
-   repo with the settings above. Verify the generated `*.pages.dev`
-   address loads — only then does a public link exist.
+   (public). ✅ Code pushed 2026-12-06 — commit
+   `a9b7dba7d8f2dd26321892aad0a2572b6ace3528` on `main` (26 text source
+   files, verified by read-back) after the owner granted the Muse
+   GitHub App read/write access. ✅ Standalone-build fix pushed
+   2026-12-07 (verified by read-back): the Cloudflare blockers above
+   are fixed and the build was proven outside Muse, so a Pages build
+   from `main` is now expected to pass with the settings below.
+2. ⏳ Pending — Cloudflare Pages → Create application → From Git
+   repository → connect the GitHub repo with the settings above.
+   Verify the generated `*.pages.dev` address loads — only then does a
+   public link exist.
 3. ✅ Done — Supabase SQL Editor: `supabase/schema.sql` has been run
    (7 tables, Row Level Security, 4 storage policies on the private
    bucket).

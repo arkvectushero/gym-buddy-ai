@@ -1,10 +1,19 @@
-// Client bundle for the space.
+// Client bundle entry — dual mode.
 //
-// Bundling is owned by the SDK so every space produces an identical
-// production-mode React bundle. See @hatch/space-sdk/build for the
-// canonical Bun.build() configuration (entrypoint, outdir, NODE_ENV
-// define, asset naming, tailwind plugin).
+// Inside Muse, the artifact build driver (HATCH_SPACES_BUILD_DRIVER=1)
+// runs this file and it delegates to the SDK's canonical buildClient(),
+// producing the Muse-hosted bundle exactly as before.
+//
+// Everywhere else (a plain `bun run build`, e.g. Cloudflare Pages building
+// from the GitHub repo), it delegates to build-standalone.mjs: a plain
+// Bun.build that needs no Muse SDK and no /opt/hatch path, and outputs
+// the same client/dist shape. The dynamic import below is intentional —
+// the SDK package is never loaded (and need not be installed) in
+// standalone mode.
 
-import { buildClient } from "@hatch/space-sdk/build";
-
-await buildClient();
+if (process.env.HATCH_SPACES_BUILD_DRIVER === "1") {
+  const { buildClient } = await import("@hatch/space-sdk/build");
+  await buildClient();
+} else {
+  await import("./build-standalone.mjs");
+}

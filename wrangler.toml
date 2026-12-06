@@ -5,13 +5,22 @@
 # name and build output directory from here. The rest of the settings are
 # also listed in DEPLOYMENT.md so the dashboard setup matches this file.
 #
-# Honest scope: Pages will serve the built static client from client/dist.
-# The app's server actions (coach AI, logs) run inside Muse today; moving
-# them behind Pages Functions / Supabase is the post-deploy migration step
-# in DEPLOYMENT.md — this file does not pretend that step is done.
-# The GitHub repo exists (github.com/arkvectushero/gym-buddy-ai, README
-# only) but the code has not been pushed yet. No public deployment exists
-# until the code is pushed and the Pages project is created and verified
+# Build (verified 2026-12-07 with a clean install + build outside Muse,
+# from just the repo files): `bun run build` runs the standalone client
+# build (client/build.mjs → client/build-standalone.mjs) and outputs the
+# static site to client/dist. It needs no Muse SDK and no /opt/hatch
+# path — package.json carries only npm dependencies. On the static site,
+# the app's plans/tracking run on-device in the visitor's browser; the
+# Muse-hosted version keeps its server actions (coach AI, logs) inside
+# Muse. Moving public data behind Supabase is the post-deploy step in
+# DEPLOYMENT.md — this file does not pretend that step is done.
+#
+# Status: the website code is pushed to the GitHub repo
+# (github.com/arkvectushero/gym-buddy-ai, main — first push a9b7dba plus
+# the standalone-build fix). No binary assets are needed by the build:
+# the onboarding hero is inline SVG, and icon.jpg is only the Muse app
+# icon, not part of the website. No public deployment exists until the
+# Pages project is created and its *.pages.dev address is verified live
 # in the Cloudflare dashboard.
 
 name = "gym-ai"

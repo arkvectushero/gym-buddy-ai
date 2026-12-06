@@ -11,40 +11,51 @@ with a coach note, and a coach chat.
 | --- | --- |
 | Hosting | Cloudflare Pages (free) — config in `wrangler.toml` |
 | Auth + Database + Photo storage | Supabase (free) — project ref `wcybshmzyubnnfnxqblq`, Mumbai |
-| Repo + deployment source | GitHub — repo created: https://github.com/arkvectushero/gym-buddy-ai (README only; a code push was attempted on 2026-12-06 and blocked — GitHub returned 403 because the Muse GitHub App has no write access to this repo). Once pushed + connected, every push to `main` auto-deploys on Pages |
-| AI coach | Built-in inference today; a server-side free-tier router can be swapped in later (keys only as server environment variables) |
+| Repo + deployment source | GitHub — repo: https://github.com/arkvectushero/gym-buddy-ai; website code pushed on 2026-12-06 (commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528`) with the standalone-build fix pushed on top on 2026-12-07. Once connected to Cloudflare Pages, every push to `main` auto-deploys |
+| AI coach | Built-in inference in the Muse-hosted app; instant rule-based answers on the public static site; a server-side free-tier router can be swapped in later (keys only as server environment variables) |
 
 ## Status (honest)
 
-- The app runs today inside its Muse page. **There is no public link yet**
-  — the GitHub repo exists (https://github.com/arkvectushero/gym-buddy-ai,
-  README only). A code push was attempted on 2026-12-06 via the GitHub
-  connector and was **blocked**: GitHub refused it with "403 Resource not
-  accessible by integration" (the Muse GitHub App installation lacks
-  write/Contents permission on this repo), so no code reached GitHub.
-  Fix: grant the Muse GitHub App write access to this repo in GitHub
-  Settings → Applications, or push manually with git (see DEPLOYMENT.md).
-  Note: the connector's snapshot push accepts text files only, so the two
-  binary images (`client/src/assets/hero.webp`, `icon.jpg`) cannot travel
-  through it and must be added by a normal git push. The Cloudflare Pages
-  deployment has not happened. No public link must be claimed until the
-  code is pushed and a Pages deployment is verified live.
+- The app runs today inside its Muse page. **There is no public link yet.**
+  The website code is on GitHub
+  (https://github.com/arkvectushero/gym-buddy-ai): the first push
+  (2026-12-06, commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528`, 26 text
+  source files, verified by reading the repo back) was followed on
+  2026-12-07 by the **standalone-build fix**, also verified by read-back.
+  The fix removed every Cloudflare blocker: `package.json` no longer
+  depends on a Muse-only local file path (npm dependencies only,
+  lockfile regenerated), `bun run build` builds **only** the static
+  client into `client/dist` (a standalone `Bun.build` that needs no
+  Muse SDK — SDK imports are aliased to on-device shims in
+  `client/src/standalone/`, so public-site data lives in the visitor's
+  browser and the coach uses its instant rule-based answers there),
+  and no binary image is needed (the onboarding hero is inline SVG;
+  `icon.jpg` is only the Muse app icon, not part of the website
+  build). The fix was verified outside Muse: clean `bun install` +
+  `bun run build` from just the repo files, plus an end-to-end run of
+  the on-device data layer. The Cloudflare Pages deployment itself has
+  not happened. No public link must be claimed until a Pages
+  deployment is verified live.
 - Supabase: project created, **email auth ON**, **Google auth OFF** (needs
   Google Cloud OAuth credentials), private **`progress-photos` bucket
   created with its 4 access policies**, and **all 7 app tables created**
   with Row Level Security on (`supabase/schema.sql` has been run — verified
   2026-12-06: anonymous REST reads are refused with 401). The app's
-  day-to-day data still lives in the Muse page's own storage until the
-  app-side migration to Supabase is done.
+  day-to-day data still lives in the Muse page's own storage (and, on
+  the public static site, in the visitor's browser) until the app-side
+  migration to Supabase is done.
 
 ## Deploy to Cloudflare Pages (from GitHub)
 
-1. Push the website code to the existing GitHub repo
-   (https://github.com/arkvectushero/gym-buddy-ai, `main` branch) — exact
-   commands are in `DEPLOYMENT.md`. Verify `client/`, `server/`, and
-   `wrangler.toml` show on GitHub before continuing.
-2. Cloudflare dashboard → Workers & Pages → Create application → Pages
-   → Connect to Git → select `arkvectushero/gym-buddy-ai`.
+1. Website code: **pushed ✓** to the GitHub repo
+   (https://github.com/arkvectushero/gym-buddy-ai, `main` branch) —
+   first push commit `a9b7dba`, standalone-build fix on top; the build
+   from this repo was verified outside Muse (see Status above).
+2. Cloudflare dashboard → Workers & Pages → Create application →
+   **From Git repository** → select `arkvectushero/gym-buddy-ai`.
+   (If a setup screen shows a Deploy command like `npx wrangler
+   deploy`, that's the Worker flow — go Back and choose the
+   Git-repository / Pages flow.)
 3. Build settings:
    - Project name: `gym-ai`
    - Production branch: `main`
