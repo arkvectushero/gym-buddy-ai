@@ -16,8 +16,8 @@
 # DEPLOYMENT.md — this file does not pretend that step is done.
 #
 # Status: the website code is pushed to the GitHub repo
-# (github.com/arkvectushero/gym-buddy-ai, main — first push a9b7dba plus
-# the standalone-build fix). No binary assets are needed by the build:
+# (github.com/arkvectushero/gym-buddy-ai, main — first push a9b7dba,
+# standalone-build fix 676d39c). No binary assets are needed by the build:
 # the onboarding hero is inline SVG, and icon.jpg is only the Muse app
 # icon, not part of the website. No public deployment exists until the
 # Pages project is created and its *.pages.dev address is verified live

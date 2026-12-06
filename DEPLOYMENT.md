@@ -5,8 +5,9 @@ standalone build FIXED and verified, NOT deployed.** The website code
 is on GitHub at https://github.com/arkvectushero/gym-buddy-ai (`main`):
 first push commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528` (26 text
 source files, 2026-12-06, verified by read-back) plus the
-standalone-build fix pushed on top (2026-12-07, verified by read-back —
-see the repo's commit list for its exact SHA). gym.ai currently runs
+standalone-build fix pushed on top (commit
+`676d39cfcfc5efe571827dfd1c201c568ce65254`, 2026-12-07, verified by
+read-back). gym.ai currently runs
 inside its Muse page. There is **no public link** — do not claim one
 until a Cloudflare Pages deployment is created and its `*.pages.dev`
 address is verified live. This file, `wrangler.toml`, `README.md`, and
@@ -133,7 +134,8 @@ and `app.db` — `.gitignore` already excludes those), then
    `a9b7dba7d8f2dd26321892aad0a2572b6ace3528` on `main` (26 text source
    files, verified by read-back) after the owner granted the Muse
    GitHub App read/write access. ✅ Standalone-build fix pushed
-   2026-12-07 (verified by read-back): the Cloudflare blockers above
+   2026-12-07 — commit `676d39cfcfc5efe571827dfd1c201c568ce65254`
+   (verified by read-back): the Cloudflare blockers above
    are fixed and the build was proven outside Muse, so a Pages build
    from `main` is now expected to pass with the settings below.
 2. ⏳ Pending — Cloudflare Pages → Create application → From Git

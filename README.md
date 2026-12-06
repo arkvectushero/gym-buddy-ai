@@ -11,7 +11,7 @@ with a coach note, and a coach chat.
 | --- | --- |
 | Hosting | Cloudflare Pages (free) — config in `wrangler.toml` |
 | Auth + Database + Photo storage | Supabase (free) — project ref `wcybshmzyubnnfnxqblq`, Mumbai |
-| Repo + deployment source | GitHub — repo: https://github.com/arkvectushero/gym-buddy-ai; website code pushed on 2026-12-06 (commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528`) with the standalone-build fix pushed on top on 2026-12-07. Once connected to Cloudflare Pages, every push to `main` auto-deploys |
+| Repo + deployment source | GitHub — repo: https://github.com/arkvectushero/gym-buddy-ai; website code pushed on 2026-12-06 (commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528`) with the standalone-build fix pushed on top on 2026-12-07 (commit `676d39cfcfc5efe571827dfd1c201c568ce65254`). Once connected to Cloudflare Pages, every push to `main` auto-deploys |
 | AI coach | Built-in inference in the Muse-hosted app; instant rule-based answers on the public static site; a server-side free-tier router can be swapped in later (keys only as server environment variables) |
 
 ## Status (honest)
@@ -21,7 +21,8 @@ with a coach note, and a coach chat.
   (https://github.com/arkvectushero/gym-buddy-ai): the first push
   (2026-12-06, commit `a9b7dba7d8f2dd26321892aad0a2572b6ace3528`, 26 text
   source files, verified by reading the repo back) was followed on
-  2026-12-07 by the **standalone-build fix**, also verified by read-back.
+  2026-12-07 by the **standalone-build fix** (commit
+  `676d39cfcfc5efe571827dfd1c201c568ce65254`), also verified by read-back.
   The fix removed every Cloudflare blocker: `package.json` no longer
   depends on a Muse-only local file path (npm dependencies only,
   lockfile regenerated), `bun run build` builds **only** the static
