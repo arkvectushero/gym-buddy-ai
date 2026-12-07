@@ -237,8 +237,9 @@ function ExerciseRow({
 // — RLS is on). The private photo bucket exists with its 4 policies,
 // verified in the dashboard; the anon-key bucket list under-reports private
 // buckets, so that row shows the verified dashboard state, not the list.
-// This full panel renders in the Website tab only; the landing/setup flow
-// shows the one-line SupabaseLandingLine summary instead.
+// This full panel renders in the Website tab only — the landing/setup
+// sign-in card carries no Supabase status or setup text at all, so the
+// sign-in form stays clean and focused.
 // ---------------------------------------------------------------------------
 
 function ConnRow({ label, ok, pendingLabel }: { label: string; ok: boolean | null; pendingLabel: string }) {
@@ -340,54 +341,6 @@ function SupabaseStatusPanel({
   );
 }
 
-// One-line Supabase summary for the landing/setup flow. The full status
-// panel (every check row plus the setup steps that still need doing inside
-// Supabase) lives in the Website tab — the landing keeps only this short
-// connected / not-connected line so the sign-in form stays the focus.
-function SupabaseLandingLine({
-  status,
-  testing,
-  onTest,
-}: {
-  status: SupabaseConnectionStatus | null;
-  testing: boolean;
-  onTest: () => void;
-}) {
-  const summary = !status
-    ? "Checking connection…"
-    : !status.reachable || !status.authHealthy
-      ? "Not reachable right now — email sign-in may fail"
-      : `Connected · Email sign-in ${status.emailEnabled ? "on" : "off"} · Google ${
-          status.googleEnabled ? "on" : "not set up yet"
-        }`;
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3">
-      <p className="flex min-w-0 items-center gap-2 text-sm">
-        <span
-          aria-hidden
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-            status && status.reachable && status.authHealthy
-              ? "bg-[var(--accent)]"
-              : "bg-[var(--amber)]"
-          }`}
-        />
-        <span className="min-w-0">
-          <strong className="font-medium">Supabase</strong>{" "}
-          <span className="text-[var(--dim)]">{summary}</span>
-        </span>
-      </p>
-      <button
-        type="button"
-        disabled={testing}
-        onClick={onTest}
-        className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-bold disabled:opacity-50"
-      >
-        {testing ? "Testing…" : "Test"}
-      </button>
-    </div>
-  );
-}
-
 function useSupabaseStatus() {
   const [status, setStatus] = useState<SupabaseConnectionStatus | null>(null);
   const [testing, setTesting] = useState(false);
@@ -426,7 +379,6 @@ function useSupabaseStatus() {
 
 function SignInSection() {
   const configured = isSupabaseConfigured();
-  const { status: connStatus, testing: connTesting, runTest: runConnTest } = useSupabaseStatus();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -487,7 +439,6 @@ function SignInSection() {
             <p role="alert" className="mt-3 text-sm text-[#ffb4b4]">{authError}</p>
           )}
         </div>
-        <SupabaseLandingLine status={connStatus} testing={connTesting} onTest={runConnTest} />
       </div>
     );
   }
@@ -495,7 +446,6 @@ function SignInSection() {
   if (configured) {
     return (
       <div className="mt-6 space-y-3">
-        <SupabaseLandingLine status={connStatus} testing={connTesting} onTest={runConnTest} />
         <div className="rounded-2xl bg-[var(--surface)] p-4">
         <p className="text-sm font-medium">Sign in to gym.ai</p>
         <button
@@ -506,14 +456,6 @@ function SignInSection() {
         >
           Continue with Google
         </button>
-        {connStatus && connStatus.googleEnabled === false && (
-          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            Heads-up: Google is <strong className="text-[var(--text)]">not switched on in Supabase
-            yet</strong>, so this button will return a provider error until the Google OAuth client
-            is added in the Supabase dashboard — the Website tab (after setup) lists the exact steps.
-            Email sign-in below works now.
-          </p>
-        )}
         <div className="mt-3 space-y-3">
           <div>
             <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-[var(--dim)]">Email</label>
@@ -782,9 +724,11 @@ function ProfileForm({
   const labelCls = "block text-sm font-medium text-[var(--dim)] mb-1.5";
 
   return (
-    // pb-28: extra bottom room so the host's floating badge (e.g. Netlify's)
-    // never covers the last form content on the public site.
-    <form onSubmit={submit} className="mx-auto w-full max-w-xl px-4 pb-28">
+    // pb-44: deep bottom room so the last form content can always scroll
+    // fully clear of the public host's floating badge (e.g. Netlify's);
+    // the standalone build adds a matching bottom guard strip + right
+    // gutter on top of this (client/standalone/host-badge-clearance.css).
+    <form onSubmit={submit} className="mx-auto w-full max-w-xl px-4 pb-44">
       {!initial && (
         <>
           <HeroArt />

@@ -75,6 +75,26 @@ the page uses. **The live Netlify site is not fixed until Netlify
 redeploys from the push carrying this fix and the page is re-checked
 in a browser.**
 
+**Landing cleanup + badge clearance (2026-12-07, follow-up):** two
+things were still wrong on the live landing after the layout fix.
+(1) The one-line Supabase summary pill and the multi-line Google
+heads-up paragraph were still on the landing — both are now removed
+from the landing entirely (`SupabaseLandingLine` is deleted; the
+sign-in card is just the Google button, email, password, Sign in with
+email, and Create account). The full Supabase status panel and the
+Google setup steps live only in the Website tab, as before.
+(2) Netlify's fixed "Powered by Netlify" badge still floated over the
+right edge of full-width controls while scrolling. The standalone
+build now ships `client/standalone/host-badge-clearance.css` (imported
+only by the standalone entry): a fixed guard strip masks the
+viewport's bottom band with the page background so content is never
+visible under the badge mid-scroll (it hides itself when the app's
+own bottom nav is present), the app root gains deep bottom padding
+plus `scroll-padding-bottom`, phone-width page columns gain a wider
+right gutter, and the setup form's bottom padding grew to `pb-44`.
+**The live Netlify site is not fixed until Netlify redeploys from the
+push carrying this change and the page is re-checked in a browser.**
+
 ## Chosen stack (all free tiers)
 
 | Piece | Choice | Why / free-plan notes |

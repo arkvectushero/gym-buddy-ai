@@ -11,6 +11,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "../src/App";
 import "../src/theme.css";
+import "./host-badge-clearance.css";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,11 @@ createRoot(rootEl).render(
       <div className="hatch-space-root" data-hatch-space-root>
         <App />
       </div>
+      {/* Masks the viewport's bottom strip (where the host's floating
+          "Powered by Netlify" badge sits) so no control or label is ever
+          visible underneath the badge while scrolling. See
+          host-badge-clearance.css. */}
+      <div aria-hidden className="host-badge-guard" />
     </QueryClientProvider>
   </StrictMode>,
 );

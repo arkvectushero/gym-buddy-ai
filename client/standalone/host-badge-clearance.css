@@ -1,0 +1,67 @@
+/* Public-host floating badge clearance — STANDALONE BUILD ONLY.
+ *
+ * Netlify injects a fixed "Powered by Netlify" badge at the bottom-right
+ * of the viewport on the public site. It floats above the page, so while
+ * scrolling it could sit on top of full-width buttons and inputs (seen
+ * covering "Sign in with email" and the Body fat % field). Bottom padding
+ * alone only helps at the very end of the page, so this file reserves
+ * clearance in three layers:
+ *
+ * 1. A fixed guard strip (.host-badge-guard, rendered by
+ *    client/standalone/main.tsx) masks the bottom strip of the viewport
+ *    with the page background. Content scrolls behind it and is never
+ *    visible in the badge's band, so the badge — which sits inside that
+ *    band — can never cover a control or label mid-scroll. The strip is
+ *    pointer-events: none and hides itself once the app's own bottom
+ *    navigation exists (the tabbed app), which occupies that band itself.
+ * 2. Deep bottom padding on the root, plus scroll-padding, so the last
+ *    content can always scroll fully above the guard strip.
+ * 3. A right-side gutter on phone widths: the page column's right padding
+ *    grows so full-width controls end further from the screen's right
+ *    edge, where the badge anchors.
+ *
+ * This file is imported only by client/standalone/main.tsx — the Muse
+ * build never loads it.
+ */
+
+html {
+  background: var(--bg);
+  scroll-padding-bottom: 10rem;
+}
+
+body {
+  background: var(--bg);
+}
+
+/* Layer 2: room below the whole app so nothing ends under the guard. */
+.hatch-space-root {
+  padding-bottom: 6rem;
+}
+
+/* Layer 1: the guard strip itself. Height = badge (~44px) + its bottom
+   offset (~16px) + breathing room, plus the device safe-area inset. */
+.host-badge-guard {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* The tabbed app has its own fixed bottom nav in this band — the guard
+   must never cover it. */
+body:has(nav[aria-label="Main"]) .host-badge-guard {
+  display: none;
+}
+
+/* Layer 3: right-side gutter at phone widths, so full-width controls and
+   labels keep clear of the badge's right-edge anchor zone. The selectors
+   out-specify the Tailwind px-4 utilities on the same elements. */
+@media (max-width: 640px) {
+  .hatch-space-root form,
+  .hatch-space-root main {
+    padding-right: 2rem;
+  }
+}
