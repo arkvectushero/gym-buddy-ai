@@ -14,7 +14,7 @@
 // Set STANDALONE_OUTDIR to build somewhere else (used by clean-room tests
 // that verify this build without touching the Muse build output).
 
-import { readFile, rm } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindPlugin from "bun-plugin-tailwind";
@@ -105,6 +105,17 @@ for (const output of result.outputs) {
     await Bun.write(output.path, text);
   }
 }
+
+// Static pages that are not part of the app bundle: the public privacy
+// policy, served as a real page at /privacy/ on the static host (Google
+// OAuth publishing requires a public privacy-policy URL on the site
+// domain). Copied verbatim from client/standalone/privacy/index.html.
+const privacyDir = join(OUTDIR, "privacy");
+await mkdir(privacyDir, { recursive: true });
+await copyFile(
+  join(clientDir, "standalone", "privacy", "index.html"),
+  join(privacyDir, "index.html"),
+);
 
 console.log(
   `build-standalone: wrote ${result.outputs.length} outputs to ${OUTDIR}`,

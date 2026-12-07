@@ -893,7 +893,15 @@ function ProfileForm({
         </ul>
         <p className="mt-2 text-xs text-[var(--dim)]">
           The full policy and terms live in the Website tab once your plan is
-          built.
+          built.{" "}
+          <a
+            href="https://gym-buddy-ai-vi5u.netlify.app/privacy/"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[var(--accent)] underline underline-offset-2"
+          >
+            Read the full privacy policy
+          </a>
         </p>
       </details>
     </form>
@@ -2332,7 +2340,7 @@ function SiteTab({ profile }: { profile: Profile }) {
       icon: FileText,
       title: "Privacy policy + terms",
       kind: "live",
-      note: "Published on this page, below — written for how gym.ai actually handles your data today.",
+      note: "Published on this page, below, and as a public page on the gym.ai website at gym-buddy-ai-vi5u.netlify.app/privacy — the public URL Google asks for when the sign-in app is published for all accounts.",
     },
     {
       icon: Shield,
@@ -2608,6 +2616,18 @@ function SiteTab({ profile }: { profile: Profile }) {
             <li key={point.slice(0, 32)}>{point}</li>
           ))}
         </ul>
+        <p className="mt-3 text-sm text-[var(--dim)]">
+          The same policy is published as a public page on the gym.ai
+          website:{" "}
+          <a
+            href="https://gym-buddy-ai-vi5u.netlify.app/privacy/"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[var(--accent)] underline underline-offset-2"
+          >
+            gym-buddy-ai-vi5u.netlify.app/privacy
+          </a>
+        </p>
       </section>
 
       <section aria-label="Terms of use" className="rounded-2xl bg-[var(--surface)] p-5">

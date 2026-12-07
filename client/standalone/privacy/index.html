@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Privacy policy for gym.ai (Gym Buddy AI): what data is collected, how it is used, where it is stored, and how to contact us."
+    />
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico. -->
+    <link rel="icon" href="data:," />
+    <title>Privacy Policy — gym.ai</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101210;
+        --surface: #1a1c17;
+        --surface-2: #23261f;
+        --text: #f2f3ec;
+        --dim: #9aa38f;
+        --border: #2e322a;
+        --accent: #b8e62e;
+        --accent-ink: #141a05;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem 5rem;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 1.5rem;
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .back:hover,
+      .back:focus-visible {
+        text-decoration: underline;
+      }
+      h1 {
+        font-size: 2rem;
+        line-height: 1.15;
+        margin: 0 0 0.5rem;
+        letter-spacing: 0.01em;
+      }
+      .updated {
+        color: var(--dim);
+        font-size: 0.875rem;
+        margin: 0 0 2rem;
+      }
+      section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1rem;
+      }
+      h2 {
+        font-size: 1.125rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        margin: 0 0 0.75rem;
+      }
+      p:last-child {
+        margin-bottom: 0;
+      }
+      ul {
+        margin: 0;
+        padding-left: 1.25rem;
+      }
+      li {
+        margin-bottom: 0.4rem;
+      }
+      li:last-child {
+        margin-bottom: 0;
+      }
+      a {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      ::selection {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to gym.ai</a>
+      <h1>Privacy Policy — gym.ai</h1>
+      <p class="updated">Last updated: 7 December 2026</p>
+
+      <section>
+        <h2>Who we are</h2>
+        <p>
+          gym.ai (Gym Buddy AI) is a personal fitness coaching app: it builds a
+          workout plan and meal guide from the details you enter, tracks your
+          training, water, weight and progress photos, and gives you an AI
+          coach to talk to about your training. This policy explains what data
+          the app collects, how it is used, and where it is stored.
+        </p>
+      </section>
+
+      <section>
+        <h2>What data we collect</h2>
+        <ul>
+          <li>
+            <strong>Account details.</strong> When you sign in with Google, we
+            receive your name and email address from Google. If you sign in
+            with email and password instead, we store the email address you
+            sign up with. We never see or store your Google password.
+          </li>
+          <li>
+            <strong>Profile details you enter.</strong> Your name, gender, age,
+            height, weight, target weight, body-fat percentage (if you add
+            it), activity level, fitness goal, training style, experience
+            level, and whether you train at a gym or at home.
+          </li>
+          <li>
+            <strong>Training and body logs.</strong> The workouts you mark done
+            or skipped, your weight entries, your daily water intake, and any
+            activity numbers you type in from your watch or phone (steps,
+            sleep, resting heart rate).
+          </li>
+          <li>
+            <strong>Progress photos.</strong> The photos you choose to upload
+            for your daily check-ins, along with any weight and note you add
+            with them.
+          </li>
+          <li>
+            <strong>Coach chat messages.</strong> The messages you send to the
+            AI coach and its replies, so the coach can remember your
+            conversation.
+          </li>
+        </ul>
+        <p>
+          gym.ai does not collect payment details and does not ask for
+          passwords anywhere except the sign-in form, which is handled by our
+          authentication provider (see below).
+        </p>
+      </section>
+
+      <section>
+        <h2>How your data is used</h2>
+        <p>
+          Your data is used only to run the coaching app for you: to build
+          your workout plan and meal guide, show your progress, track your
+          streaks and logs, let the AI coach answer with your real numbers in
+          mind, and write the coach note on your progress photos. Your
+          progress photos are sent to the AI coach so it can write that
+          check-in note.
+        </p>
+        <p>
+          <strong>Your data is not sold</strong> — not to advertisers, not to
+          data brokers, not to anyone. gym.ai does not run third-party
+          advertising trackers.
+        </p>
+      </section>
+
+      <section>
+        <h2>Where your data is stored</h2>
+        <p>
+          Account sign-in and app data are stored with
+          <strong>Supabase</strong>, the database and authentication provider
+          gym.ai is built on. Sign-in (Google and email) is handled by
+          Supabase Auth, and access rules (Row Level Security) mean a
+          signed-in user can only ever read and write their own rows.
+        </p>
+        <p>
+          <strong>Progress photos are private to you.</strong> They are stored
+          in a private storage bucket — not a public folder — and are only
+          visible to your own signed-in account. They are never used for
+          advertising and never shared publicly.
+        </p>
+      </section>
+
+      <section>
+        <h2>Who else is involved</h2>
+        <ul>
+          <li>
+            <strong>Google</strong> — only if you choose "Continue with
+            Google" at sign-in. Google shares your name and email address
+            with us so we can create your account.
+          </li>
+          <li>
+            <strong>Supabase</strong> — hosts the sign-in system, the
+            database, and private photo storage described above.
+          </li>
+          <li>
+            <strong>The AI coach provider</strong> — your chat messages and
+            progress photos are processed to generate the coach's replies and
+            photo notes.
+          </li>
+        </ul>
+        <p>
+          Apart from these providers doing their job for the app, your data is
+          not shared with third parties, and it is never sold.
+        </p>
+      </section>
+
+      <section>
+        <h2>Your choices</h2>
+        <ul>
+          <li>You can edit your profile details in the app at any time.</li>
+          <li>
+            You can ask for your progress photos, logs, or your whole account
+            to be deleted — email us at the address below and we will remove
+            them.
+          </li>
+          <li>
+            You can stop using gym.ai at any time; signing out stops the app
+            from accessing your account on that device.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Changes to this policy</h2>
+        <p>
+          If this policy changes, the updated version will be posted on this
+          page with a new "last updated" date.
+        </p>
+      </section>
+
+      <section>
+        <h2>Contact</h2>
+        <p>
+          Questions about this policy or your data:
+          <a href="mailto:arkvectus@gmail.com">arkvectus@gmail.com</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

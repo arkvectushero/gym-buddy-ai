@@ -95,6 +95,26 @@ right gutter, and the setup form's bottom padding grew to `pb-44`.
 **The live Netlify site is not fixed until Netlify redeploys from the
 push carrying this change and the page is re-checked in a browser.**
 
+**Public privacy page (2026-12-07, follow-up):** Google will not let
+the gym.ai OAuth app be published for all accounts until it has a
+public privacy-policy URL on the site domain. The standalone build
+now ships a full, self-contained privacy policy page
+(`client/standalone/privacy/index.html`, copied verbatim into
+`client/dist/privacy/` by `client/build-standalone.mjs`), served as a
+real page at **https://gym-buddy-ai-vi5u.netlify.app/privacy/** once
+Netlify redeploys. It covers what data is collected (account email/name
+from Google sign-in, profile details, workouts, weight/water logs,
+progress photos), how it is used (to run the coaching app), where it
+is stored (Supabase), that photos are private to the user, that data
+is not sold, and the contact email arkvectus@gmail.com. The app links
+to it from the landing setup form's privacy disclosure and from the
+Website tab's privacy section; the existing short in-page privacy
+text stays. Clean-room verified: fresh `bun install` + `bun run build`
+→ `client/dist/privacy/index.html` present with the full policy text.
+**The live link is not claimed working until Netlify redeploys from
+the push carrying this change and the URL is re-checked in a
+browser.**
+
 ## Chosen stack (all free tiers)
 
 | Piece | Choice | Why / free-plan notes |
