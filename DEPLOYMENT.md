@@ -53,6 +53,28 @@ strings in the output), and exercised the on-device data layer
 end-to-end (profile maths, dashboard, water/workout logs, streak,
 coach quick + fallback answers, progress counts all correct).
 
+**Layout fix (2026-12-07, later):** the first public deployment
+(Netlify) rendered the landing page almost unstyled — buttons and
+labels ran together and the long Supabase setup text sat in the middle
+of the page. Root cause: the standalone build's Tailwind plugin
+(`bun-plugin-tailwind`) only collects class candidates from modules
+Bun loads, so it silently emitted a ~12 KB stylesheet missing nearly
+every utility (`.gap-*`, `.px-*`, `.w-full`, …); the earlier
+verification checked build success and the data layer, not the CSS
+contents. Fix: `client/src/theme.css` now names its content sources
+explicitly (`@source ".";` and `@source "../standalone";`), which both
+the Muse build and the standalone build honor. The same change also
+tidied the landing layout: the full Supabase status/setup panel moved
+to the Website tab (the landing keeps a one-line connection summary),
+the email/password fields stack full-width with labels above them, the
+setup option buttons are full-width grid cells with real gaps, and the
+setup form gained bottom padding so a host's floating badge never
+covers content. Re-verified in a clean room: fresh `bun install` +
+`bun run build` now emits a ~24 KB stylesheet containing the utilities
+the page uses. **The live Netlify site is not fixed until Netlify
+redeploys from the push carrying this fix and the page is re-checked
+in a browser.**
+
 ## Chosen stack (all free tiers)
 
 | Piece | Choice | Why / free-plan notes |

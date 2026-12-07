@@ -2,6 +2,15 @@
 @import "tailwindcss";
 @import "tailwindcss-safe-area";
 
+/* Explicit content sources. Tailwind's automatic detection is not reliable
+   in the standalone public build (bun-plugin-tailwind only sees candidates
+   from modules Bun loads, which silently dropped nearly every utility and
+   shipped an unstyled page). Naming the source directories makes both the
+   Muse build and the standalone build emit the full utility set. Paths are
+   relative to this file (client/src/). */
+@source ".";
+@source "../standalone";
+
 @theme {
   --text-xs: 12px;
   --text-xs--line-height: 16px;

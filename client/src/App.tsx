@@ -142,7 +142,7 @@ function Chip({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+      className={`w-full rounded-full px-3 py-2.5 text-center text-sm font-medium transition-colors ${
         selected
           ? "bg-[var(--accent)] text-[var(--accent-ink)]"
           : "bg-[var(--surface-2)] text-[var(--text)] border border-[var(--border)]"
@@ -237,6 +237,8 @@ function ExerciseRow({
 // — RLS is on). The private photo bucket exists with its 4 policies,
 // verified in the dashboard; the anon-key bucket list under-reports private
 // buckets, so that row shows the verified dashboard state, not the list.
+// This full panel renders in the Website tab only; the landing/setup flow
+// shows the one-line SupabaseLandingLine summary instead.
 // ---------------------------------------------------------------------------
 
 function ConnRow({ label, ok, pendingLabel }: { label: string; ok: boolean | null; pendingLabel: string }) {
@@ -334,6 +336,54 @@ function SupabaseStatusPanel({
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+// One-line Supabase summary for the landing/setup flow. The full status
+// panel (every check row plus the setup steps that still need doing inside
+// Supabase) lives in the Website tab — the landing keeps only this short
+// connected / not-connected line so the sign-in form stays the focus.
+function SupabaseLandingLine({
+  status,
+  testing,
+  onTest,
+}: {
+  status: SupabaseConnectionStatus | null;
+  testing: boolean;
+  onTest: () => void;
+}) {
+  const summary = !status
+    ? "Checking connection…"
+    : !status.reachable || !status.authHealthy
+      ? "Not reachable right now — email sign-in may fail"
+      : `Connected · Email sign-in ${status.emailEnabled ? "on" : "off"} · Google ${
+          status.googleEnabled ? "on" : "not set up yet"
+        }`;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--surface-2)] px-4 py-3">
+      <p className="flex min-w-0 items-center gap-2 text-sm">
+        <span
+          aria-hidden
+          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+            status && status.reachable && status.authHealthy
+              ? "bg-[var(--accent)]"
+              : "bg-[var(--amber)]"
+          }`}
+        />
+        <span className="min-w-0">
+          <strong className="font-medium">Supabase</strong>{" "}
+          <span className="text-[var(--dim)]">{summary}</span>
+        </span>
+      </p>
+      <button
+        type="button"
+        disabled={testing}
+        onClick={onTest}
+        className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-bold disabled:opacity-50"
+      >
+        {testing ? "Testing…" : "Test"}
+      </button>
     </div>
   );
 }
@@ -437,7 +487,7 @@ function SignInSection() {
             <p role="alert" className="mt-3 text-sm text-[#ffb4b4]">{authError}</p>
           )}
         </div>
-        <SupabaseStatusPanel status={connStatus} testing={connTesting} onTest={runConnTest} compact />
+        <SupabaseLandingLine status={connStatus} testing={connTesting} onTest={runConnTest} />
       </div>
     );
   }
@@ -445,7 +495,7 @@ function SignInSection() {
   if (configured) {
     return (
       <div className="mt-6 space-y-3">
-        <SupabaseStatusPanel status={connStatus} testing={connTesting} onTest={runConnTest} />
+        <SupabaseLandingLine status={connStatus} testing={connTesting} onTest={runConnTest} />
         <div className="rounded-2xl bg-[var(--surface)] p-4">
         <p className="text-sm font-medium">Sign in to gym.ai</p>
         <button
@@ -458,14 +508,15 @@ function SignInSection() {
         </button>
         {connStatus && connStatus.googleEnabled === false && (
           <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            Heads-up: the live test above shows Google is <strong className="text-[var(--text)]">not switched on
-            in Supabase yet</strong>, so this button will return a provider error until the Google OAuth client is
-            added in the Supabase dashboard (step 1 in the panel above). Email sign-in below works now.
+            Heads-up: Google is <strong className="text-[var(--text)]">not switched on in Supabase
+            yet</strong>, so this button will return a provider error until the Google OAuth client
+            is added in the Supabase dashboard — the Website tab (after setup) lists the exact steps.
+            Email sign-in below works now.
           </p>
         )}
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 space-y-3">
           <div>
-            <label htmlFor="auth-email" className="sr-only">Email</label>
+            <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-[var(--dim)]">Email</label>
             <input
               id="auth-email"
               type="email"
@@ -477,7 +528,7 @@ function SignInSection() {
             />
           </div>
           <div>
-            <label htmlFor="auth-password" className="sr-only">Password</label>
+            <label htmlFor="auth-password" className="mb-1.5 block text-sm font-medium text-[var(--dim)]">Password</label>
             <input
               id="auth-password"
               type="password"
@@ -489,7 +540,7 @@ function SignInSection() {
             />
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-3 flex flex-col gap-2 sm:grid sm:grid-cols-2">
           <button
             type="button"
             disabled={busy}
@@ -498,7 +549,7 @@ function SignInSection() {
                 await signInWithEmail(email.trim(), password);
               })
             }
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm font-medium disabled:opacity-50"
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm font-medium disabled:opacity-50"
           >
             Sign in with email
           </button>
@@ -513,7 +564,7 @@ function SignInSection() {
                 }
               })
             }
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm font-medium disabled:opacity-50"
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-sm font-medium disabled:opacity-50"
           >
             Create account
           </button>
@@ -530,7 +581,7 @@ function SignInSection() {
   return (
     <div className="mt-6 rounded-2xl bg-[var(--surface)] p-4">
       <p className="text-sm font-medium">Sign in</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 flex flex-col gap-2 sm:grid sm:grid-cols-2">
         <button
           type="button"
           aria-expanded={noteOpen}
@@ -731,7 +782,9 @@ function ProfileForm({
   const labelCls = "block text-sm font-medium text-[var(--dim)] mb-1.5";
 
   return (
-    <form onSubmit={submit} className="mx-auto w-full max-w-xl px-4 pb-10">
+    // pb-28: extra bottom room so the host's floating badge (e.g. Netlify's)
+    // never covers the last form content on the public site.
+    <form onSubmit={submit} className="mx-auto w-full max-w-xl px-4 pb-28">
       {!initial && (
         <>
           <HeroArt />
@@ -764,7 +817,7 @@ function ProfileForm({
       <div className="mt-6">
         <SectionLabel>1 · Your purpose</SectionLabel>
         <span className={`${labelCls} mt-3`}>What are you training for?</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Your goal">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Your goal">
           {GOAL_OPTIONS.map((o) => (
             <Chip key={o.value} selected={goal === o.value} onClick={() => setGoal(o.value)}>
               {o.label}
@@ -772,7 +825,7 @@ function ProfileForm({
           ))}
         </div>
         <span className={`${labelCls} mt-4`}>Your training track</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Training style">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Training style">
           {STYLE_OPTIONS.map((o) => (
             <Chip key={o.value} selected={style === o.value} onClick={() => setStyle(o.value)}>
               {o.label}
@@ -798,7 +851,7 @@ function ProfileForm({
           </div>
           <div className="col-span-2">
             <span className={labelCls}>Gender</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Gender">
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Gender">
               {(["male", "female", "other"] as const).map((g) => (
                 <Chip key={g} selected={gender === g} onClick={() => setGender(g)}>
                   {g === "male" ? "Male" : g === "female" ? "Female" : "Other"}
@@ -826,9 +879,9 @@ function ProfileForm({
             <label htmlFor="pf-fat" className={labelCls}>Body fat % (optional)</label>
             <input id="pf-fat" {...FIELDS.saveProfile.bodyFatPct} className={inputCls} value={bodyFatPct} onChange={(e) => setBodyFatPct(e.target.value)} inputMode="decimal" placeholder="22" />
           </div>
-          <div>
+          <div className="col-span-2">
             <span className={labelCls}>Daily activity</span>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Daily activity level">
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Daily activity level">
               {ACTIVITY_OPTIONS.map((o) => (
                 <Chip key={o.value} selected={activityLevel === o.value} onClick={() => setActivityLevel(o.value)}>
                   {o.label}
@@ -842,7 +895,7 @@ function ProfileForm({
       <div className="mt-7">
         <SectionLabel>3 · Your level</SectionLabel>
         <span className={`${labelCls} mt-3`}>Experience</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Experience level">
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Experience level">
           {LEVEL_OPTIONS.map((o) => (
             <Chip key={o.value} selected={level === o.value} onClick={() => setLevel(o.value)}>
               {o.label}
@@ -850,7 +903,7 @@ function ProfileForm({
           ))}
         </div>
         <span className={`${labelCls} mt-4`}>Where you train</span>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Training place">
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Training place">
           <Chip selected={place === "gym"} onClick={() => setPlace("gym")}>Gym</Chip>
           <Chip selected={place === "home"} onClick={() => setPlace("home")}>Home</Chip>
         </div>
