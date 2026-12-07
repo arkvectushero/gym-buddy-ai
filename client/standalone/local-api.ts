@@ -492,24 +492,6 @@ export const localApi = {
     return { reply, source: "quick" as const };
   },
 
-  async getSiteStatus(_args: Record<string, never>) {
-    const s = loadState();
-    return {
-      hasProfile: s.profile != null,
-      counts: {
-        weightLogs: s.weightLogs.length,
-        waterDays: new Set(s.waterLogs.map((r) => r.date)).size,
-        workoutsDone: s.workoutLogs.filter((r) => r.status === "done").length,
-        workoutsSkipped: s.workoutLogs.filter((r) => r.status === "skipped")
-          .length,
-        activityDays: s.activityLogs.length,
-        chatMessages: s.chatMessages.length,
-        photos: s.photos.length,
-      },
-      reminders: s.reminders,
-    };
-  },
-
   async saveReminders(args: Reminders) {
     const s = loadState();
     s.reminders = { ...args };

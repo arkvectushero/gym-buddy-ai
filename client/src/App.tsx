@@ -1,8 +1,8 @@
 // Gym Buddy AI — client.
 //
 // Flow: onboarding (purpose first, then body stats, then training style)
-// → tabbed app: Today / Plan / Coach / Meals / Progress. All state lives in
-// server actions; this file only renders and collects input.
+// → tabbed app: Today / Plan / Coach / Meals / Progress / Profile. All state
+// lives in server actions; this file only renders and collects input.
 
 import {
 useEffect,
@@ -22,16 +22,11 @@ Camera,
 Check,
 ChevronDown,
 Clock,
-Database,
 Droplets,
-FileText,
 Flame,
 Footprints,
-Globe,
 HeartPulse,
 Home,
-KeyRound,
-Lock,
 Mail,
 MessageCircle,
 Minus,
@@ -40,15 +35,12 @@ Pause,
 Pencil,
 Play,
 Plus,
-Rocket,
 Send,
-Server,
-Settings,
-Shield,
 Sparkles,
 Timer,
 TrendingUp,
 Trophy,
+User,
 UtensilsCrossed,
 Watch,
 X,
@@ -69,11 +61,8 @@ import {
   signInWithGoogle,
   signOutUser,
   signUpWithEmail,
-  supabaseConfig,
-  testSupabaseConnection,
   watchAuth,
   type AuthUser,
-  type SupabaseConnectionStatus,
 } from "./supabase";
 // The onboarding hero is an inline SVG component (HeroArt below), not an
 // image file: the public repo is synced with a text-only push, so the
@@ -85,7 +74,7 @@ const FIELDS = actionFields<typeof Actions>();
 type Profile = NonNullable<ApiResponse<typeof api, "getProfile">["profile"]>;
 type Dashboard = ApiResponse<typeof api, "getDashboard">;
 type PlanDay = NonNullable<Dashboard["today"]>;
-type Tab = "today" | "plan" | "coach" | "meals" | "progress" | "site";
+type Tab = "today" | "plan" | "coach" | "meals" | "progress" | "profile";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const GOAL_OPTIONS = [
@@ -230,151 +219,11 @@ function ExerciseRow({
 }
 
 // ---------------------------------------------------------------------------
-// Supabase connection status — live-tested against the user's real project.
-// Every row comes from the project's own API (auth settings, REST); nothing
-// is assumed. Re-tested 2026-12-06 after the schema run: project reachable,
-// email ON, Google OFF, all 7 tables created (anonymous REST reads get 401
-// — RLS is on). The private photo bucket exists with its 4 policies,
-// verified in the dashboard; the anon-key bucket list under-reports private
-// buckets, so that row shows the verified dashboard state, not the list.
-// This full panel renders in the Website tab only — the landing/setup
-// sign-in card carries no Supabase status or setup text at all, so the
-// sign-in form stays clean and focused.
-// ---------------------------------------------------------------------------
-
-function ConnRow({ label, ok, pendingLabel }: { label: string; ok: boolean | null; pendingLabel: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1.5">
-      <span className="text-sm">{label}</span>
-      {ok === null ? (
-        <span className="shrink-0 rounded-full bg-[var(--surface)] px-2.5 py-1 text-xs font-bold text-[var(--dim)]">
-          Not checked
-        </span>
-      ) : ok ? (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
-          <Check size={12} aria-hidden /> On
-        </span>
-      ) : (
-        <span className="shrink-0 rounded-full bg-[var(--amber)] px-2.5 py-1 text-xs font-bold text-[#241a02]">
-          {pendingLabel}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function SupabaseStatusPanel({
-  status,
-  testing,
-  onTest,
-  compact,
-}: {
-  status: SupabaseConnectionStatus | null;
-  testing: boolean;
-  onTest: () => void;
-  compact?: boolean;
-}) {
-  return (
-    <div className="rounded-2xl bg-[var(--surface-2)] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">Supabase project — connected</p>
-          <p className="mt-1 break-all text-xs leading-relaxed text-[var(--dim)]">
-            {supabaseConfig.url}
-            <br />
-            {supabaseConfig.regionLabel} · {supabaseConfig.planLabel} · Publishable key only (no secret key in this app)
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={testing}
-          onClick={onTest}
-          className="shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-bold disabled:opacity-50"
-        >
-          {testing ? "Testing…" : "Test connection"}
-        </button>
-      </div>
-      <div className="mt-2 divide-y divide-[var(--border)]">
-        <ConnRow label="Project reachable" ok={status ? status.reachable && status.authHealthy : null} pendingLabel="Unreachable" />
-        <ConnRow label="Email sign-in" ok={status?.emailEnabled ?? null} pendingLabel="Off" />
-        <ConnRow label="Google sign-in" ok={status?.googleEnabled ?? null} pendingLabel="Not set up yet" />
-        <ConnRow label="Database tables (schema)" ok={status?.tablesReady ?? null} pendingLabel="Not run yet" />
-        <div className="flex items-center justify-between gap-3 py-1.5">
-          <span className="text-sm">Photo bucket (progress-photos)</span>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
-            <Check size={12} aria-hidden /> Created · private · 4 policies
-          </span>
-        </div>
-      </div>
-      <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
-        Bucket state verified in the Supabase dashboard — the anonymous bucket-list check can't see a
-        private bucket's policies, so this row isn't read from that check.
-      </p>
-      {status?.error && (
-        <p role="alert" className="mt-2 text-sm text-[#ffb4b4]">{status.error}</p>
-      )}
-      {!compact && (
-        <div className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--dim)]">
-          <p>
-            <strong className="text-[var(--text)]">What still needs doing inside Supabase itself</strong>{" "}
-            (only the project owner can do these — nothing here fakes them):
-          </p>
-          <ol className="list-decimal space-y-1.5 pl-5">
-            <li>
-              <strong className="text-[var(--text)]">Google:</strong> create a free Google Cloud OAuth client, then
-              Supabase → Authentication → Providers → Google → paste its client ID + secret and switch it on.
-            </li>
-            <li>
-              <strong className="text-[var(--text)]">Redirect URLs:</strong> Supabase → Authentication → URL
-              Configuration → add this site's address once it is deployed, or the Google redirect will bounce.
-            </li>
-          </ol>
-          <p>
-            Done inside Supabase: the schema has been run — all 7 tables exist with Row Level Security on, and the
-            private photo bucket has its 4 access policies. Email sign-in below works right now — the email
-            provider tested ON. Your gym data still lives in this page's own database for now; moving the app's
-            reads and writes onto Supabase is the next step, and signing in does not move it yet.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function useSupabaseStatus() {
-  const [status, setStatus] = useState<SupabaseConnectionStatus | null>(null);
-  const [testing, setTesting] = useState(false);
-  const runTest = async () => {
-    setTesting(true);
-    try {
-      setStatus(await testSupabaseConnection());
-    } finally {
-      setTesting(false);
-    }
-  };
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    let live = true;
-    testSupabaseConnection()
-      .then((s) => {
-        if (live) setStatus(s);
-      })
-      .catch(() => {
-        // Panel stays in "Not checked" — never invent a status.
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return { status, testing, runTest };
-}
-
-// ---------------------------------------------------------------------------
 // Sign-in (Supabase Auth) — the user's Supabase project is connected in
-// client/src/supabase.ts (URL + publishable key). Email sign-in is live;
-// Google still needs its provider switched on inside Supabase (see the
-// status panel). No login is ever faked, and the app works without an
+// client/src/supabase.ts (URL + publishable key). Email and Google sign-in
+// run through it. No login is ever faked, and the app works without an
 // account. The profile below stays the app's data either way for now.
+// This section renders on the setup screen and in the Profile tab.
 // ---------------------------------------------------------------------------
 
 function SignInSection() {
@@ -892,8 +741,8 @@ function ProfileForm({
           ))}
         </ul>
         <p className="mt-2 text-xs text-[var(--dim)]">
-          The full policy and terms live in the Website tab once your plan is
-          built.{" "}
+          Your account, logs and the full privacy policy live in the
+          Profile tab once your plan is built.{" "}
           <a
             href="https://gym-buddy-ai-vi5u.netlify.app/privacy/"
             target="_blank"
@@ -2222,10 +2071,9 @@ function ProgressTab({
 }
 
 // ---------------------------------------------------------------------------
-// Website tab: launch status, admin overview, privacy, terms, security,
-// deployment. Everything here is labeled honestly — what runs inside this
-// Muse page today vs. what still needs the user's own free accounts
-// (Cloudflare Pages, Supabase, a domain) before it is live on the open web.
+// Privacy + terms points — the short version shows on the setup screen;
+// the full privacy policy is a public page on the gym.ai website, linked
+// from the setup screen and the Profile tab.
 // ---------------------------------------------------------------------------
 
 const PRIVACY_POINTS = [
@@ -2233,7 +2081,7 @@ const PRIVACY_POINTS = [
   "Where it lives today: inside this Muse page's own database and photo storage, tied to this page — not on a public server, and not visible to other gym.ai visitors.",
   "Your progress photos are sent to the AI coach so it can write your check-in note. Photos are never used for advertising and are never sold.",
   "Your own Supabase project (Mumbai, Free Plan) is connected for sign-in, and its database schema has been created — tables with Row Level Security on, plus the private photo bucket with its access policies. Your day-to-day gym data still lives in this page's own storage for now; moving the app's reads and writes onto Supabase is the next step. Once moved, each signed-in user can only ever see their own rows.",
-  "You can edit your profile at any time in the Progress tab. Progress photos and logs you add are yours; ask in chat if you want them deleted.",
+  "You can edit your profile at any time in the Profile tab. Progress photos and logs you add are yours; ask in chat if you want them deleted.",
   "gym.ai does not collect payment details, does not run third-party trackers, and never asks for passwords in chat — sign-in passwords go only to your own Supabase project.",
 ];
 
@@ -2245,406 +2093,216 @@ const TERMS_POINTS = [
   "The free services gym.ai is built to run on (Cloudflare Pages, Supabase free plan) have their own terms and limits; heavy use may need a paid plan later.",
 ];
 
-type StatusKind = "live" | "part" | "todo";
+// ---------------------------------------------------------------------------
+// Profile tab: the personal home of the app — account sign-in (Supabase),
+// the user's profile details, and today's weight + water logs. (This tab
+// replaced the old Website/admin tab.)
+// ---------------------------------------------------------------------------
 
-function StatusChip({ kind }: { kind: StatusKind }) {
-  const styles: Record<StatusKind, string> = {
-    live: "bg-[var(--accent)] text-[var(--accent-ink)]",
-    part: "bg-[var(--amber)] text-[#241a02]",
-    todo: "bg-[var(--surface-2)] text-[var(--dim)]",
-  };
-  const labels: Record<StatusKind, string> = {
-    live: "Live here",
-    part: "Partly",
-    todo: "Not live yet",
-  };
-  return (
-    <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${styles[kind]}`}
-    >
-      {labels[kind]}
-    </span>
-  );
-}
+function ProfileTab({
+  profile,
+  dash,
+  dateKey,
+  onEditProfile,
+}: {
+  profile: Profile;
+  dash: Dashboard;
+  dateKey: string;
+  onEditProfile: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [weightInput, setWeightInput] = useState("");
+  const [logError, setLogError] = useState<string | null>(null);
 
-function SiteTab({ profile }: { profile: Profile }) {
-  const statusQ = useQuery({
-    queryKey: ["site-status"],
-    queryFn: () => api.getSiteStatus({}),
+  const invalidateDash = () =>
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+
+  const logWater = useMutation({
+    mutationFn: async (deltaMl: number) => await api.logWater({ date: dateKey, deltaMl }),
+    onSuccess: invalidateDash,
+    onError: (e) => setLogError(e.message),
   });
-  const counts = statusQ.data?.counts;
-  const reminders = statusQ.data?.reminders;
-  const supabaseReady = isSupabaseConfigured();
-  const { status: connStatus, testing: connTesting, runTest: runConnTest } = useSupabaseStatus();
+  const logWeight = useMutation({
+    mutationFn: async (weightKg: number) => await api.logWeight({ date: dateKey, weightKg }),
+    onSuccess: () => {
+      setWeightInput("");
+      invalidateDash();
+      queryClient.invalidateQueries({ queryKey: ["progress"] });
+    },
+    onError: (e) => setLogError(e.message),
+  });
 
-  const checklist: { icon: typeof Globe; title: string; kind: StatusKind; note: string }[] = [
+  const waterPct =
+    dash.waterGoalMl > 0
+      ? Math.min(100, Math.round((dash.waterMl / dash.waterGoalMl) * 100))
+      : 0;
+
+  const labelOf = <V extends string>(
+    options: readonly { value: V; label: string }[],
+    value: V,
+  ): string => options.find((o) => o.value === value)?.label ?? value;
+
+  const details: { label: string; value: string }[] = [
+    { label: "Name", value: profile.name },
     {
-      icon: Globe,
-      title: "Domain name",
-      kind: "todo",
-      note: "No custom domain yet. “gym.ai” is this page's name inside Muse; a real domain (e.g. from Cloudflare Registrar) gets attached in the deployment steps below.",
+      label: "Gender",
+      value:
+        profile.gender === "male"
+          ? "Male"
+          : profile.gender === "female"
+            ? "Female"
+            : "Other",
+    },
+    { label: "Age", value: `${profile.age} years` },
+    { label: "Height", value: `${profile.heightCm} cm` },
+    { label: "Weight", value: `${profile.weightKg} kg` },
+    {
+      label: "Target weight",
+      value: profile.targetWeightKg != null ? `${profile.targetWeightKg} kg` : "Not set",
     },
     {
-      icon: Server,
-      title: "Hosting / server",
-      kind: "todo",
-      note: "Today the page runs inside Muse. Chosen free host: Cloudflare Pages — the deployment package (wrangler.toml + exact build settings in DEPLOYMENT.md) is ready, and the website code is pushed to the GitHub repo (commit a9b7dba, 6 Dec 2026, plus the standalone-build fix on main — commit 676d39c, 7 Dec 2026): `bun run build` there builds only the static client into client/dist, with no Muse-only SDK dependency — verified with a clean install + build outside Muse. On the public static site your data stays on your own device (browser storage) and the coach uses its instant rule-based answers; the full AI coach runs here in Muse. Cloudflare is not connected yet, nothing is deployed, and there is no public link yet. Netlify is the backup option.",
+      label: "Body fat",
+      value: profile.bodyFatPct != null ? `${profile.bodyFatPct}%` : "Not set",
     },
-    {
-      icon: Sparkles,
-      title: "Frontend design",
-      kind: "live",
-      note: "The full app design — Today, Plan, Coach, Meals, Progress, and this Website tab — is built and working here.",
-    },
-    {
-      icon: Settings,
-      title: "Backend code",
-      kind: "live",
-      note: "Server actions power the profile, plans, logs, chat, and photo check-ins inside this page. The public static build runs the same plans, meals, and tracking on-device in the visitor's own browser (no server); moving that data behind Supabase is the follow-up step.",
-    },
-    {
-      icon: Database,
-      title: "Database",
-      kind: "part",
-      note: supabaseReady
-        ? "Your Supabase project (Mumbai, Free Plan) is connected, and its schema has been run: all 7 tables (profiles, weight logs, water, workouts, activity, chat, photos) exist with Row Level Security on — the live test below confirms anonymous reads are refused. Your day-to-day gym data still lives in this page's database until the app's reads/writes are migrated onto Supabase."
-        : "Your data is saved in this page's database today. The Supabase Postgres schema (tables + Row Level Security) is written and ready, but no Supabase project is connected yet.",
-    },
-    {
-      icon: KeyRound,
-      title: "Google / email login",
-      kind: "part",
-      note: supabaseReady
-        ? "Project connected and email sign-in tested ON — email login on the setup screen is real and works now. Google is NOT set up yet: the live test shows the Google provider is off in Supabase, and it needs a Google Cloud OAuth client added there. Real login is not claimed fully working until Google is tested end-to-end."
-        : "Sign-in code for Supabase Auth (Google + email) is written and waiting. It turns on when your free Supabase project's URL and anon key are added — until then no login is faked.",
-    },
-    {
-      icon: MessageCircle,
-      title: "AI API / router",
-      kind: "part",
-      note: "The coach runs on Muse's built-in AI inside this page (with instant rule-based answers for common questions). A production free-tier router with your own keys (LiteLLM-style) is planned, server-side only — not connected yet, and free tiers still have rate limits.",
-    },
-    {
-      icon: Camera,
-      title: "Photo storage",
-      kind: "part",
-      note: "Progress photos are stored in this page's private blob storage today. In Supabase, the private “progress-photos” bucket is created and its 4 access policies are on (added by the schema run) — but the app does not read or write it yet. So the bucket is ready; photo storage is not migrated.",
-    },
-    {
-      icon: Bell,
-      title: "Notifications / alerts",
-      kind: "part",
-      note: "In-app daily alerts are live on the Today tab (workout, water, photo check-in) with on/off switches. Push notifications and email alerts are not live yet — they need the public deployment first.",
-    },
-    {
-      icon: FileText,
-      title: "Privacy policy + terms",
-      kind: "live",
-      note: "Published on this page, below, and as a public page on the gym.ai website at gym-buddy-ai-vi5u.netlify.app/privacy — the public URL Google asks for when the sign-in app is published for all accounts.",
-    },
-    {
-      icon: Shield,
-      title: "Admin panel",
-      kind: "part",
-      note: "The admin & status view below shows your real saved-data counts, plus the live Supabase connection test. The Supabase tables now exist; a multi-user admin view would live in Supabase's dashboard once the app data is migrated there.",
-    },
-    {
-      icon: Lock,
-      title: "Security + backup",
-      kind: "part",
-      note: "In place: only the frontend-safe publishable key is in this app — no secret/service-role key, no database password; the photo bucket is private with its 4 access policies on; Row Level Security is active on all 7 Supabase tables (anonymous reads are refused — verified live). Not yet done: automated backups — see the notes below.",
-    },
-    {
-      icon: Rocket,
-      title: "Deployment from GitHub",
-      kind: "part",
-      note: "GitHub repo created ✓ and code PUSHED ✓ — github.com/arkvectushero/gym-buddy-ai (public). The first push (26 source files, commit a9b7dba7d8f2dd26321892aad0a2572b6ace3528, 6 Dec 2026) was verified by reading the repo back. The standalone-build fix is now pushed on top (commit 676d39c, 7 Dec 2026): the Cloudflare blockers are gone — package.json no longer depends on a Muse-only file path, `bun run build` builds only the static client (client/dist) through a standalone build that needs no Muse SDK, and the onboarding hero is inline SVG, so no binary image is missing from GitHub (icon.jpg is only this page's Muse icon — it is not part of the website build, and hero.webp is no longer imported). The fix was verified outside Muse: a clean `bun install` + `bun run build` from just the repo files succeeded, and the on-device data layer was exercised end-to-end. Cloudflare Pages deployment and the public link are still pending — no public link exists yet.",
-    },
+    { label: "BMI", value: String(profile.bmi) },
+    { label: "Daily activity", value: labelOf(ACTIVITY_OPTIONS, profile.activityLevel) },
+    { label: "Experience level", value: labelOf(LEVEL_OPTIONS, profile.level) },
+    { label: "Goal", value: labelOf(GOAL_OPTIONS, profile.goal) },
+    { label: "Training track", value: labelOf(STYLE_OPTIONS, profile.style) },
+    { label: "Trains at", value: profile.place === "gym" ? "Gym" : "Home" },
+    { label: "Protein target", value: `${profile.proteinGoalG} g/day` },
+    { label: "Water goal", value: `${profile.waterGoalMl} ml/day` },
   ];
-
-  const adminRows: { label: string; value: number | string }[] = counts
-    ? [
-        { label: "Weigh-ins logged", value: counts.weightLogs },
-        { label: "Days with water logged", value: counts.waterDays },
-        { label: "Workouts done", value: counts.workoutsDone },
-        { label: "Workouts skipped", value: counts.workoutsSkipped },
-        { label: "Activity days logged", value: counts.activityDays },
-        { label: "Coach chat messages", value: counts.chatMessages },
-        { label: "Progress photos saved", value: counts.photos },
-      ]
-    : [];
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-4xl font-bold uppercase leading-none">
-          Website &amp; admin
+          Your profile
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-          The honest launch board for gym.ai: what already works inside this
-          page, and exactly what is still needed before it is a public website
-          on its own domain. Nothing here is dressed up as live when it isn't.
+        <p className="mt-2 text-sm text-[var(--dim)]">
+          Your account, your body stats, and today's weight and water — all
+          in one place.
         </p>
       </div>
 
-      <section aria-label="Launch status">
-        <SectionLabel>Launch status — the full-website list</SectionLabel>
-        <ul className="mt-3 space-y-2">
-          {checklist.map(({ icon: Icon, title, kind, note }) => (
-            <li key={title} className="rounded-2xl bg-[var(--surface)] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="inline-flex items-center gap-2 font-medium">
-                  <Icon size={17} className="shrink-0 text-[var(--accent)]" aria-hidden />
-                  {title}
-                </p>
-                <StatusChip kind={kind} />
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{note}</p>
-            </li>
+      <section aria-label="Account">
+        <SectionLabel>Account</SectionLabel>
+        <SignInSection />
+      </section>
+
+      <section aria-label="Profile details" className="rounded-2xl bg-[var(--surface)] p-5">
+        <div className="flex items-start justify-between gap-3">
+          <SectionLabel>Profile details</SectionLabel>
+          <button
+            type="button"
+            onClick={onEditProfile}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[var(--border)] px-3.5 py-2 text-sm text-[var(--dim)]"
+          >
+            <Pencil size={15} aria-hidden /> Edit profile
+          </button>
+        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3">
+          {details.map((d) => (
+            <div key={d.label} className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
+              <dt className="text-xs text-[var(--dim)]">{d.label}</dt>
+              <dd className="mt-0.5 font-medium">{d.value}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
 
-      <section aria-label="Admin and status" className="rounded-2xl bg-[var(--surface)] p-5">
-        <SectionLabel>
-          <span className="inline-flex items-center gap-2">
-            <Shield size={16} aria-hidden /> Admin &amp; status — your data
-          </span>
-        </SectionLabel>
+      <section aria-label="Weight log" className="rounded-2xl bg-[var(--surface)] p-5">
+        <SectionLabel>Body weight</SectionLabel>
         <p className="mt-2 text-sm text-[var(--dim)]">
-          Signed in here as {profile.name}. These are real counts from your
-          saved gym.ai data right now:
+          {dash.latestWeightKg != null
+            ? `Latest logged: ${dash.latestWeightKg} kg${profile.targetWeightKg ? ` · Target: ${profile.targetWeightKg} kg` : ""}`
+            : "No weight logged yet."}
         </p>
-        {statusQ.isPending && (
-          <p className="mt-3 text-sm text-[var(--dim)]">Loading your numbers…</p>
-        )}
-        {statusQ.error && (
-          <p role="alert" className="mt-3 text-sm text-[#ffb4b4]">
-            Couldn't load the status view.{" "}
-            <button type="button" onClick={() => statusQ.refetch()} className="underline">
-              Try again
-            </button>
-          </p>
-        )}
-        {counts && (
-          <dl className="mt-4 grid grid-cols-2 gap-3">
-            {adminRows.map((row) => (
-              <div key={row.label} className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-                <dt className="text-xs text-[var(--dim)]">{row.label}</dt>
-                <dd className="font-display mt-0.5 text-2xl font-bold">{row.value}</dd>
-              </div>
-            ))}
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Supabase project</dt>
-              <dd className="mt-1 text-sm font-medium">
-                {supabaseReady ? "Connected · Mumbai · Free" : "Not connected"}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Supabase email login</dt>
-              <dd className="mt-1 text-sm font-medium">
-                {connStatus == null
-                  ? "Not checked yet"
-                  : connStatus.emailEnabled
-                    ? "On — tested live"
-                    : "Off"}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Supabase Google login</dt>
-              <dd className="mt-1 text-sm font-medium">
-                {connStatus == null
-                  ? "Not checked yet"
-                  : connStatus.googleEnabled
-                    ? "On — tested live"
-                    : "Not set up yet"}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Supabase tables</dt>
-              <dd className="mt-1 text-sm font-medium">
-                {connStatus == null
-                  ? "Not checked yet"
-                  : connStatus.tablesReady
-                    ? "Created"
-                    : "Not run yet — schema pending"}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Photo bucket</dt>
-              <dd className="mt-1 text-sm font-medium">
-                Created · private · 4 policies on
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">GitHub repo</dt>
-              <dd className="mt-1 text-sm font-medium">
-                Created · code pushed ✓ (standalone build fixed)
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-2)] px-3 py-3">
-              <dt className="text-xs text-[var(--dim)]">Cloudflare Pages / public link</dt>
-              <dd className="mt-1 text-sm font-medium">
-                Not deployed yet · no public link
-              </dd>
-            </div>
-          </dl>
-        )}
-        {reminders && (
-          <p className="mt-4 text-sm text-[var(--dim)]">
-            Alerts currently on:{" "}
-            {[
-              reminders.workoutReminder ? "workout" : null,
-              reminders.waterReminder ? "water" : null,
-              reminders.photoReminder ? "photo check-in" : null,
-            ]
-              .filter(Boolean)
-              .join(", ") || "none"}{" "}
-            — change them on the Today tab.
-          </p>
-        )}
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = Number(weightInput);
+            if (weightInput.trim() === "" || !Number.isFinite(n) || n < 25 || n > 400) {
+              setLogError("Enter a weight between 25 and 400 kg.");
+              return;
+            }
+            setLogError(null);
+            logWeight.mutate(n);
+          }}
+        >
+          <label htmlFor="profile-weight" className="sr-only">Today's weight in kg</label>
+          <input
+            id="profile-weight"
+            {...FIELDS.logWeight.weightKg}
+            className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 outline-none focus:border-[var(--accent)]"
+            value={weightInput}
+            onChange={(e) => setWeightInput(e.target.value)}
+            inputMode="decimal"
+            placeholder="kg today"
+          />
+          <button type="submit" disabled={logWeight.isPending} className="shrink-0 rounded-xl bg-[var(--accent)] px-5 font-medium text-[var(--accent-ink)] disabled:opacity-50">
+            Log
+          </button>
+        </form>
       </section>
 
-      {supabaseReady && (
-        <section aria-label="Supabase connection" className="rounded-2xl bg-[var(--surface)] p-5">
+      <section aria-label="Water log" className="rounded-2xl bg-[var(--surface)] p-5">
+        <div className="flex items-end justify-between">
           <SectionLabel>
             <span className="inline-flex items-center gap-2">
-              <Database size={16} aria-hidden /> Supabase — live connection test
+              <Droplets size={16} aria-hidden /> Water
             </span>
           </SectionLabel>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            This is checked against your real project, not assumed: the panel queries the project's own auth
-            settings and database with the publishable key. Email tested ON, and the schema has been run — all
-            7 tables exist and refuse anonymous reads (Row Level Security on). The private photo bucket and its
-            4 policies were verified in the dashboard; the anon-key bucket check can't see a private bucket's
-            policies, so that row shows the verified state. Google sign-in is still not set up in Supabase
-            itself — real login is not claimed fully working until it is enabled and tested.
+          <p className="font-display text-3xl font-bold">
+            {dash.waterMl}
+            <span className="text-lg text-[var(--dim)]"> / {dash.waterGoalMl} ml</span>
           </p>
-          <div className="mt-3">
-            <SupabaseStatusPanel status={connStatus} testing={connTesting} onTest={runConnTest} />
-          </div>
-        </section>
+        </div>
+        <div
+          className="mt-3 h-3 overflow-hidden rounded-full bg-[var(--surface-2)]"
+          role="progressbar"
+          aria-valuenow={dash.waterMl}
+          aria-valuemin={0}
+          aria-valuemax={dash.waterGoalMl}
+          aria-label="Water drunk today"
+        >
+          <div className="h-full bg-[var(--accent)] transition-all" style={{ width: `${waterPct}%` }} />
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button type="button" disabled={logWater.isPending} onClick={() => logWater.mutate(250)} className="flex-1 rounded-xl bg-[var(--surface-2)] py-2.5 font-medium disabled:opacity-50">
+            <Plus size={14} className="mr-1 inline" aria-hidden />250 ml
+          </button>
+          <button type="button" disabled={logWater.isPending} onClick={() => logWater.mutate(500)} className="flex-1 rounded-xl bg-[var(--surface-2)] py-2.5 font-medium disabled:opacity-50">
+            <Plus size={14} className="mr-1 inline" aria-hidden />500 ml
+          </button>
+          <button type="button" aria-label="Remove 250 ml of water" disabled={logWater.isPending || dash.waterMl === 0} onClick={() => logWater.mutate(-250)} className="rounded-xl bg-[var(--surface-2)] px-4 py-2.5 disabled:opacity-50">
+            <Minus size={14} aria-hidden />250
+          </button>
+        </div>
+      </section>
+
+      {logError && (
+        <p role="alert" className="rounded-xl bg-[#3a1414] px-4 py-3 text-sm text-[#ffb4b4]">
+          {logError}
+        </p>
       )}
 
-      <section aria-label="Deployment checklist" className="rounded-2xl bg-[var(--surface)] p-5">
-        <SectionLabel>
-          <span className="inline-flex items-center gap-2">
-            <Rocket size={16} aria-hidden /> Deployment checklist (free stack)
-          </span>
-        </SectionLabel>
+      <section aria-label="Privacy" className="rounded-2xl bg-[var(--surface)] p-5">
+        <SectionLabel>Privacy</SectionLabel>
         <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-          Chosen host: <strong className="text-[var(--text)]">Cloudflare Pages</strong> —
-          free plan with unlimited static bandwidth, 500 builds/month, and
-          Pages Functions up to 100k requests/day. Backup option: Netlify —
-          its current free plan is credit-based (roughly 15 GB bandwidth or
-          ~20 production deploys a month). Vercel's Hobby plan is
-          non-commercial only, so it doesn't fit a website meant to earn.
-          The GitHub repo exists and the website code is pushed ✓ — including the standalone-build fix,
-          verified with a clean install and build outside Muse.
-          The Cloudflare deployment has not happened yet — no public link exists. These are the remaining steps, in order:
+          What gym.ai stores, where it lives, and how your photos are used —
+          the full policy is published on the gym.ai website.
         </p>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-          <li>
-            GitHub repo: <strong className="text-[var(--text)]">created ✓ · code pushed ✓</strong> —{" "}
-            <a
-              href="https://github.com/arkvectushero/gym-buddy-ai"
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              github.com/arkvectushero/gym-buddy-ai
-            </a>{" "}
-            (public). Commit <strong className="text-[var(--text)]">a9b7dba</strong> on the{" "}
-            <strong className="text-[var(--text)]">main</strong> branch held the first 26 source files, including
-            the deployment package: <span className="whitespace-nowrap">wrangler.toml</span>, README.md,
-            .gitignore, and DEPLOYMENT.md — and the standalone-build fix is pushed on top, so the repo now
-            builds cleanly on Cloudflare: <strong className="text-[var(--text)]">bun run build</strong> produces
-            only the static client in client/dist, no Muse-only dependency is required, and no binary image
-            is needed (the hero is inline SVG; icon.jpg is only this page's Muse icon).
-          </li>
-          <li>
-            Cloudflare Pages → Create project → connect that GitHub repo, with these exact settings — project
-            name <strong className="text-[var(--text)]">gym-ai</strong>, production branch{" "}
-            <strong className="text-[var(--text)]">main</strong>, framework preset{" "}
-            <strong className="text-[var(--text)]">None</strong>, build command{" "}
-            <strong className="text-[var(--text)]">bun run build</strong>, build output{" "}
-            <strong className="text-[var(--text)]">client/dist</strong>. Every push then auto-deploys. No public
-            link exists until a deployment is verified live on its <span className="whitespace-nowrap">*.pages.dev</span> address.
-          </li>
-          <li>
-            Supabase project: <strong className="text-[var(--text)]">created ✓</strong> (Mumbai, Free Plan), its
-            URL + publishable key are in the site config ✓, the private photo bucket is{" "}
-            <strong className="text-[var(--text)]">created ✓</strong>, and the schema is{" "}
-            <strong className="text-[var(--text)]">run ✓</strong> — all 7 tables with Row Level Security and the
-            bucket's 4 access policies. Still pending inside Supabase: enable the Google provider (Email is
-            already on).
-          </li>
-          <li>Add the Pages address (and later the custom domain) to Supabase's Redirect URLs — not done yet, needed for the Google redirect once deployed.</li>
-          <li>Add production AI keys as server-side environment variables in Cloudflare — never in the website code or the repo.</li>
-          <li>Buy/attach the domain in Cloudflare Pages → Custom domains (a free <span className="whitespace-nowrap">*.pages.dev</span> address works until then).</li>
-          <li>Turn on push/email alerts last — they need the public address from step 6.</li>
-        </ol>
-        <p className="mt-3 text-sm text-[var(--dim)]">
-          The same steps, with the exact git push commands, are written down in the project's DEPLOYMENT.md
-          and README.md files so they live with the code.
-        </p>
-      </section>
-
-      <section aria-label="Security and backup" className="rounded-2xl bg-[var(--surface)] p-5">
-        <SectionLabel>
-          <span className="inline-flex items-center gap-2">
-            <Lock size={16} aria-hidden /> Security + backup notes
-          </span>
-        </SectionLabel>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--dim)]">
-          <li>Supabase Row Level Security is the real lock: the schema has been run, so it is active on every table — a signed-in user can only read and write their own rows, and the public publishable key in this app alone grants nothing (anonymous reads are refused, verified in the connection test above).</li>
-          <li>Only the frontend-safe publishable key is in this app. The Supabase secret/service-role key, the database password, and all AI/router keys stay server-side only — none of them are in this app's code, and they must never be committed to GitHub.</li>
-          <li>Progress photos sit in a private bucket, one folder per user — no public photo links. That bucket is created in Supabase and its 4 per-user access policies are on.</li>
-          <li>Passwords are handled by Supabase Auth, never stored by gym.ai itself, and never asked for in chat.</li>
-          <li>Backups today: this page's data is kept by Muse's storage; there is no automated export yet. On Supabase, the free plan keeps daily backups for a short window — exporting your own copy (Supabase dashboard → Database → Backups) is the honest extra step before calling backups “done”.</li>
-        </ul>
-      </section>
-
-      <section aria-label="Privacy policy" className="rounded-2xl bg-[var(--surface)] p-5">
-        <SectionLabel>
-          <span className="inline-flex items-center gap-2">
-            <FileText size={16} aria-hidden /> Privacy policy
-          </span>
-        </SectionLabel>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--dim)]">
-          {PRIVACY_POINTS.map((point) => (
-            <li key={point.slice(0, 32)}>{point}</li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm text-[var(--dim)]">
-          The same policy is published as a public page on the gym.ai
-          website:{" "}
-          <a
-            href="https://gym-buddy-ai-vi5u.netlify.app/privacy/"
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-[var(--accent)] underline underline-offset-2"
-          >
-            gym-buddy-ai-vi5u.netlify.app/privacy
-          </a>
-        </p>
-      </section>
-
-      <section aria-label="Terms of use" className="rounded-2xl bg-[var(--surface)] p-5">
-        <SectionLabel>
-          <span className="inline-flex items-center gap-2">
-            <FileText size={16} aria-hidden /> Terms of use
-          </span>
-        </SectionLabel>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--dim)]">
-          {TERMS_POINTS.map((point) => (
-            <li key={point.slice(0, 32)}>{point}</li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs text-[var(--dim)]">
-          Using gym.ai means you accept these terms and the privacy policy
-          above.
-        </p>
+        <a
+          href="https://gym-buddy-ai-vi5u.netlify.app/privacy/"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-block font-medium text-[var(--accent)] underline underline-offset-2"
+        >
+          Read the full privacy policy
+        </a>
       </section>
     </div>
   );
@@ -2660,7 +2318,7 @@ const NAV: { id: Tab; label: string; Icon: typeof Home }[] = [
   { id: "coach", label: "Coach", Icon: MessageCircle },
   { id: "meals", label: "Meals", Icon: UtensilsCrossed },
   { id: "progress", label: "Progress", Icon: TrendingUp },
-  { id: "site", label: "Website", Icon: Globe },
+  { id: "profile", label: "Profile", Icon: User },
 ];
 
 export function App() {
@@ -2760,7 +2418,14 @@ export function App() {
             {tab === "progress" && (
               <ProgressTab profile={profile} dateKey={dateKey} onEditProfile={() => setEditing(true)} />
             )}
-            {tab === "site" && <SiteTab profile={profile} />}
+            {tab === "profile" && (
+              <ProfileTab
+                profile={profile}
+                dash={dash}
+                dateKey={dateKey}
+                onEditProfile={() => setEditing(true)}
+              />
+            )}
           </div>
         )}
       </main>

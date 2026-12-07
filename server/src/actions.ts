@@ -787,61 +787,6 @@ export const Actions = {
     },
   }),
 
-  getSiteStatus: defineAction({
-    description:
-      "Returns the owner's own data counts and reminder settings for the Website tab's admin & status view.",
-    request: z.object({}),
-    response: z.object({
-      hasProfile: z.boolean(),
-      counts: z.object({
-        weightLogs: z.number(),
-        waterDays: z.number(),
-        workoutsDone: z.number(),
-        workoutsSkipped: z.number(),
-        activityDays: z.number(),
-        chatMessages: z.number(),
-        photos: z.number(),
-      }),
-      reminders: z.object({
-        workoutReminder: z.boolean(),
-        waterReminder: z.boolean(),
-        photoReminder: z.boolean(),
-      }),
-    }),
-    async handler(ctx) {
-      const db = ctx.db<typeof schema>();
-      const p = await loadProfile(ctx);
-      const waterRows = await db.select().from(schema.waterLogs);
-      const workoutRows = await db.select().from(schema.workoutLogs);
-      const reminderRows = await db
-        .select()
-        .from(schema.reminderSettings)
-        .where(eq(schema.reminderSettings.id, 1))
-        .limit(1);
-      const r = reminderRows[0];
-      return {
-        hasProfile: p != null,
-        counts: {
-          weightLogs: (await db.select().from(schema.weightLogs)).length,
-          waterDays: new Set(waterRows.map((row) => row.date)).size,
-          workoutsDone: workoutRows.filter((row) => row.status === "done").length,
-          workoutsSkipped: workoutRows.filter((row) => row.status === "skipped")
-            .length,
-          activityDays: (await db.select().from(schema.activityLogs)).length,
-          chatMessages: (await db.select().from(schema.chatMessages)).length,
-          photos: (await db.select().from(schema.progressPhotos)).length,
-        },
-        reminders: r
-          ? {
-              workoutReminder: r.workoutReminder,
-              waterReminder: r.waterReminder,
-              photoReminder: r.photoReminder,
-            }
-          : { workoutReminder: true, waterReminder: true, photoReminder: true },
-      };
-    },
-  }),
-
   saveReminders: defineAction({
     description: "Saves which daily reminders (workout, water, photo) are on.",
     request: z.object({
